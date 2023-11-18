@@ -6,14 +6,21 @@
   "include": [
     ".plasmo/index.d.ts",
     "./**/*.ts",
-    "./**/*.tsx"
+    "./**/*.tsx",
+    ".next/types/**/*.ts"
   ],
   "compilerOptions": {
+    "strictNullChecks": true,
     "paths": {
-      "~*": [
+      "@/*": [
         "./*"
       ]
     },
-    "baseUrl": "."
+    "baseUrl": ".",
+    "plugins": [
+      {
+        "name": "next"
+      }
+    ]
   }
 }
