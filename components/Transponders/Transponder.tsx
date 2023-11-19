@@ -2,7 +2,6 @@ import { useAtomValue, type PrimitiveAtom } from 'jotai';
 import { useCopyToClipboard } from 'usehooks-ts';
 
 import { Button } from '../ui/button';
-import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '../ui/tooltip';
 import { useToast } from '../ui/use-toast';
 import { isTransparencyModeAtom, type ITransponder } from './state';
 
@@ -26,25 +25,14 @@ export const Transponder = (props: Props) => {
     });
   };
 
-  if (true) {
+  if (isTransparencyMode) {
     return (
-      <div className="relative">
-        <span className="absolute mt-[-9px] ml-4 top-half-border">{transponder.label}</span>
-        <Button onClick={onClick} variant="outline">
-          {transponder.value}
-        </Button>
-      </div>
+      <Button onClick={onClick} variant="outline" className="py-4 flex flex-col">
+        <span className="relative top-0 text-xs text-muted-foreground">{transponder.label}</span>
+        <span className="relative -top-1">{transponder.value}</span>
+      </Button>
     );
   }
 
-  return (
-    <TooltipProvider>
-      <Tooltip>
-        <TooltipTrigger asChild>
-          <Button onClick={onClick}>{transponder.label}</Button>
-        </TooltipTrigger>
-        <TooltipContent>{transponder.value}</TooltipContent>
-      </Tooltip>
-    </TooltipProvider>
-  );
+  return <Button onClick={onClick}>{transponder.label}</Button>;
 };

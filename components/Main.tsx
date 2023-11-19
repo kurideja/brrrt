@@ -1,8 +1,6 @@
 import { Notes } from '@/components/Notes/Notes';
 import { Provider, useAtomValue } from 'jotai';
 
-import '@/globals.css';
-
 import { Eject } from './Eject/Eject';
 import { providerKeyAtom } from './state';
 import { Todos } from './Todos/Todos';

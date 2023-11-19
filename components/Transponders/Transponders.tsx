@@ -1,3 +1,4 @@
+import { useIsKeyDown } from '@/hooks/useIsKeyDown';
 import { useAtom } from 'jotai';
 import { useEffect, useRef } from 'react';
 import { useHover } from 'usehooks-ts';
@@ -11,19 +12,27 @@ export const Transponders = () => {
   const isHover = useHover(hoverRef);
   const [_, setIsTransparencyMode] = useAtom(isTransparencyModeAtom);
 
+  const isTransparencyKeyPressed = useIsKeyDown('Shift');
+
   useEffect(() => {
-    if (isHover) {
-      setIsTransparencyMode(true);
-    } else {
+    if (!isHover || !isTransparencyKeyPressed) {
       setIsTransparencyMode(false);
     }
-  }, [isHover, setIsTransparencyMode]);
+
+    if (isHover && isTransparencyKeyPressed) {
+      setIsTransparencyMode(true);
+    }
+  }, [isHover, isTransparencyKeyPressed, setIsTransparencyMode]);
 
   return (
     <Card ref={hoverRef}>
       <CardHeader>
         <CardTitle>Transponders</CardTitle>
-        <CardDescription className="">You know you are too lazy to type every time</CardDescription>
+        <CardDescription className="">
+          {isHover
+            ? '🔎 Press Shift for transparency mode 🔍'
+            : 'You know you are too lazy to type every time'}
+        </CardDescription>
       </CardHeader>
       <CardContent className="flex flex-col gap-4">
         <TranspondersList />

@@ -73,11 +73,18 @@ export const TransponderDialog = () => {
     }
   };
 
+  const onOpenChange = (isOpen: boolean) => {
+    if (isOpen) {
+      isToastShown.current = false;
+      reset();
+    }
+  };
+
   return (
-    <Dialog>
+    <Dialog onOpenChange={onOpenChange}>
       <div>
         <DialogTrigger asChild>
-          <Button variant="outline" className="px-2">
+          <Button variant="outline" className="px-2 border-none outline-border outline-dashed">
             <Plus />
           </Button>
         </DialogTrigger>

@@ -11,7 +11,8 @@
     "dev:next": "next dev --port 1947",
     "build": "run-p build:*",
     "build:plasmo": "plasmo build",
-    "build:next": "next build"
+    "build:next": "next build",
+    "lint": "next lint"
   },
   "dependencies": {
     "@hookform/resolvers": "^3.3.2",
@@ -43,6 +44,8 @@
     "@types/node": "20.9.0",
     "@types/react": "18.2.37",
     "@types/react-dom": "18.2.15",
+    "@typescript-eslint/eslint-plugin": "^6.11.0",
+    "@typescript-eslint/parser": "^6.11.0",
     "autoprefixer": "^10.4.16",
     "eslint": "^8.53.0",
     "eslint-config-next": "^14.0.3",
@@ -66,5 +69,8 @@
     "chrome_url_overrides": {
       "newtab": "tabs/custom.html"
     }
+  },
+  "resolutions": {
+    "react-refresh": "0.14.0"
   }
 }

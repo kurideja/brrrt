@@ -12,7 +12,7 @@ export const NewTodo = (props: Props) => {
   const { addTodo } = props;
 
   const onKeyUp: KeyboardEventHandler<HTMLInputElement> = (e) => {
-    if (e.key === 'Enter') {
+    if (e.key === 'Enter' && val.length > 0) {
       startTransition(() => {
         addTodo(val);
         setVal('');
@@ -32,6 +32,7 @@ export const NewTodo = (props: Props) => {
         onKeyUp={onKeyUp}
         onChange={onChange}
         value={val}
+        className="text-lg border-none outline-dashed outline-border"
       />
     </div>
   );

@@ -26,11 +26,12 @@ export const Notes = () => {
       </CardHeader>
       <CardContent>
         <ContentEditable
-          className="outline-none"
+          className="outline-border outline-dashed -m-2 p-2 text-lg"
           innerRef={contentEditableRef}
           html={notes}
           onChange={onChange}
           tagName="article"
+          autoFocus
         />
       </CardContent>
     </Card>
