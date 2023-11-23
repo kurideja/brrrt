@@ -2,7 +2,7 @@
   "name": "brrrt",
   "displayName": "Brrrt",
   "version": "0.0.1",
-  "description": "Ultimate cockpit ",
+  "description": "Ultimate cockpit",
   "author": "kurideja@gmail.com",
   "scripts": {
     "start": "next start",
@@ -20,11 +20,21 @@
     "@radix-ui/react-dialog": "^1.0.5",
     "@radix-ui/react-label": "^2.0.2",
     "@radix-ui/react-slot": "^1.0.2",
+    "@radix-ui/react-tabs": "^1.0.4",
     "@radix-ui/react-toast": "^1.1.5",
     "@radix-ui/react-tooltip": "^1.0.7",
+    "@tiptap/extension-code-block-lowlight": "^2.1.12",
+    "@tiptap/extension-image": "^2.1.12",
+    "@tiptap/extension-link": "^2.1.12",
+    "@tiptap/extension-typography": "^2.1.12",
+    "@tiptap/pm": "^2.1.12",
+    "@tiptap/react": "^2.1.12",
+    "@tiptap/starter-kit": "^2.1.12",
     "class-variance-authority": "^0.7.0",
     "clsx": "^2.0.0",
+    "devlop": "^1.1.0",
     "jotai": "^2.5.1",
+    "lowlight": "^3.1.0",
     "lucide-react": "^0.292.0",
     "nanoid": "^5.0.3",
     "next": "^14.0.3",
@@ -72,5 +82,8 @@
   },
   "resolutions": {
     "svgo": "^3"
+  },
+  "@parcel/resolver-default": {
+    "packageExports": true
   }
 }

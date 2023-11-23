@@ -1,3 +1,14 @@
 import { atomWithStorage } from 'jotai/utils';
 
-export const notesAtom = atomWithStorage<string>('notes', '🥱');
+const initialNote = `
+<code>
+\`\`\`
+code
+\`\`\`
+</code>
+`;
+
+export const notesAtom = atomWithStorage<string>(
+  'notes',
+  localStorage.getItem('notes') || initialNote
+);
