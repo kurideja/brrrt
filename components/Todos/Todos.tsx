@@ -1,4 +1,5 @@
 import { useAtom, type PrimitiveAtom } from 'jotai';
+import { useRef } from 'react';
 
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '../ui/card';
 import { NewTodo } from './NewTodo';
@@ -7,6 +8,7 @@ import { Todo } from './Todo';
 
 export const Todos = () => {
   const [todos, setTodos] = useAtom(todosAtom);
+  const hoverRef = useRef<HTMLDivElement>(null);
 
   const handleAddTodo = (value: string) => {
     setTodos([createTodoAtom({ value }), ...todos]);
@@ -17,7 +19,7 @@ export const Todos = () => {
   };
 
   return (
-    <Card>
+    <Card ref={hoverRef}>
       <CardHeader>
         <CardTitle>Todos</CardTitle>
         <CardDescription>Things you will complete mañana</CardDescription>

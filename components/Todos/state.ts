@@ -13,3 +13,5 @@ export const todosAtom = listAtomWithStorage<ITodo>('todos', []);
 
 export const createTodoAtom = ({ value }: Create<ITodo, 'value'>) =>
   atom({ value, complete: false, uuid: nanoid() });
+
+export const isTransparentTodoAtom = atom(false);

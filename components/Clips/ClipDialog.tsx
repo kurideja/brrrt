@@ -18,25 +18,21 @@ import {
 } from '../ui/form';
 import { Input } from '../ui/input';
 import { useToast } from '../ui/use-toast';
-import { createTransponderAtom, transpondersAtom } from './state';
+import { clipsAtom, createClipAtom } from './state';
 
 const formSchema = z.object({
-  label: z
-    .string({
-      required_error: 'required',
-    })
-    .min(1, 'Looks empty'),
+  label: z.string(),
   value: z
     .string({
       required_error: 'required',
     })
-    .min(3, '☝🏻 missing something here?'),
+    .min(1, '☝🏻 missing something here?'),
 });
 
 type FormValues = z.infer<typeof formSchema>;
 
-export const TransponderDialog = () => {
-  const [transponders, setTransponders] = useAtom(transpondersAtom);
+export const ClipDialog = () => {
+  const [clips, setClips] = useAtom(clipsAtom);
   const { toast } = useToast();
   const isToastShown = useRef(false);
   const form = useForm<z.infer<typeof formSchema>>({
@@ -49,13 +45,13 @@ export const TransponderDialog = () => {
   });
 
   const {
-    formState: { isDirty, isValid },
+    formState: { isValid },
     reset,
     setFocus,
   } = form;
 
   const onSubmit = (data: FormValues) => {
-    setTransponders([...transponders, createTransponderAtom(data)]);
+    setClips([...clips, createClipAtom(data)]);
     setFocus('label');
     reset();
     setTimeout(() => {
@@ -66,7 +62,7 @@ export const TransponderDialog = () => {
 
     if (!isToastShown.current) {
       toast({
-        title: 'Keep adding transponders, slowpoke!',
+        title: 'Keep adding clips, slowpoke!',
         description: 'Press Esc or close dialog when done.',
       });
       isToastShown.current = true;
@@ -80,11 +76,20 @@ export const TransponderDialog = () => {
     }
   };
 
+  const prefillValue = async () => {
+    const clipboardData = await navigator.clipboard.readText();
+    form.setValue('value', clipboardData);
+    form.trigger('label');
+  };
+
   return (
     <Dialog onOpenChange={onOpenChange}>
       <div>
         <DialogTrigger asChild>
-          <Button variant="outline" className="px-2 border-none outline-border outline-dashed">
+          <Button
+            variant="outline"
+            className="px-2 border-none outline-border outline-dashed"
+            onClick={prefillValue}>
             <Plus />
           </Button>
         </DialogTrigger>
@@ -116,14 +121,14 @@ export const TransponderDialog = () => {
                     <Input placeholder="Value" autoComplete="off" {...field} />
                   </FormControl>
                   <FormDescription>
-                    When you press transponder, this is what will be pasted to your clipboard
+                    When you press clip, this is what will be pasted to your clipboard
                   </FormDescription>
                   <FormMessage />
                 </FormItem>
               )}
             />
-            <Button type="submit" disabled={!isDirty || !isValid}>
-              Add transponder
+            <Button type="submit" disabled={!isValid}>
+              Add clip
             </Button>
           </form>
         </Form>
