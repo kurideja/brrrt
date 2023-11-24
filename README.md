@@ -1,6 +1,6 @@
-🚧🚧🚧👷🚧🚧🚧
+# 🚧🚧🚧👷 Brrrt 👷🚧🚧🚧
 
-Brrrt is an ultimate cockpit that should replace Papier extension that I use.
+Brrrt is an ultimate cockpit that should replace new tab extensions like Papier. Idea came when I realised that I store various values (e.g. fake login info for a test user in staging) together with plaintext todo notes and random thoughts - all in a single Papier instance. I decided to create an extension that covers at least these 3 use cases in a more usable way.
 
 Code in this repo is far from ready.
 
