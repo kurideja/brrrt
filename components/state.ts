@@ -1,8 +1,10 @@
-import { atom, type PrimitiveAtom } from 'jotai';
+import { atom, createStore, type PrimitiveAtom } from 'jotai';
 import { atomWithStorage } from 'jotai/utils';
 import { nanoid } from 'nanoid';
 
-export const providerKeyAtom = atomWithStorage('provider-key', nanoid());
+export const globalStore = createStore();
+
+export const providerKeyAtom = atomWithStorage('provider-key', { key: nanoid() });
 
 export type Create<AtomType, CreatorFields extends keyof AtomType> = Pick<AtomType, CreatorFields>;
 

@@ -46,7 +46,7 @@ a {
 }
 
 code {
-  @apply bg-green-950 text-orange-300;
+  @apply bg-gray-200 text-green-800 text-sm rounded-sm px-1;
 }
 
 pre {

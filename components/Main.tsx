@@ -1,19 +1,19 @@
 import { Notes } from '@/components/Notes/Notes';
-import { Provider, useAtomValue } from 'jotai';
+import { Provider, useAtom } from 'jotai';
 
 import { Clipboard } from './Clips/Clipboard';
 import { Eject } from './Eject/Eject';
-import { providerKeyAtom } from './state';
+import { globalStore, providerKeyAtom } from './state';
 import { Todos } from './Todos/Todos';
 import { Toaster } from './ui/toaster';
 
 export const Main = () => {
-  const providerKey = useAtomValue(providerKeyAtom);
+  const [{ key }] = useAtom(providerKeyAtom, { store: globalStore });
 
   return (
     <>
       <div className="flex w-full gap-4 p-4 flex-col container">
-        <Provider key={providerKey}>
+        <Provider key={key}>
           <div className="flex w-full gap-4">
             <Eject />
 

@@ -1,14 +1,9 @@
 import { atomWithStorage } from 'jotai/utils';
 
-const initialNote = `
-<code>
-\`\`\`
-code
-\`\`\`
-</code>
+const initialNote =
+  localStorage.getItem('notes') ??
+  `
+<code># Heading 1</code>, <code>## Heading 2</code> and multiple other markdown features available.
 `;
 
-export const notesAtom = atomWithStorage<string>(
-  'notes',
-  localStorage.getItem('notes') || initialNote
-);
+export const notesAtom = atomWithStorage<{ html: string }>('notes', { html: initialNote });

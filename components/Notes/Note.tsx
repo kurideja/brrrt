@@ -11,6 +11,7 @@ import './styles.css';
 import CodeBlockLowlight from '@tiptap/extension-code-block-lowlight';
 import Link from '@tiptap/extension-link';
 import { all, createLowlight } from 'lowlight';
+import { useEffect } from 'react';
 
 const lowlight = createLowlight(all);
 
@@ -26,11 +27,11 @@ Image.configure({
 });
 
 export const Note = () => {
-  const [notes, setNotes] = useAtom(notesAtom);
+  const [{ html }, setNotes] = useAtom(notesAtom);
 
   const editor = useEditor({
     onUpdate: ({ editor }) => {
-      setNotes(editor.getHTML());
+      setNotes({ html: editor.getHTML() });
     },
     extensions: [
       StarterKit.configure({ codeBlock: false }),
@@ -46,8 +47,14 @@ export const Note = () => {
         class: 'outline-none p-2',
       },
     },
-    content: notes,
+    content: html,
   });
+
+  useEffect(() => {
+    if (!editor?.isFocused) {
+      editor?.commands.setContent(html);
+    }
+  }, [editor?.commands, editor?.isFocused, html]);
 
   return <EditorContent editor={editor} />;
 };
