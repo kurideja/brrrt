@@ -27,6 +27,7 @@ export const NewTodo = (props: Props) => {
   return (
     <div className="flex items-center justify-between bg-white shadow-md rounded-lg p-4 mb-2">
       <Input
+        id="new-todo-item"
         type="text"
         placeholder="e.g. uninstall solitaire"
         onKeyUp={onKeyUp}

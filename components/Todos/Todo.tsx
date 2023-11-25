@@ -39,12 +39,14 @@ export const Todo = (props: Props) => {
       <div className="flex items-center">
         <input
           type="checkbox"
-          id="todo-item"
+          id={`todo-item-${todoAtom}`}
           className="form-checkbox h-5 w-5 text-blue-600 mr-2"
           onChange={toggleComplete}
           checked={todo.complete}
         />
-        <label className="text-gray-800 text-lg cursor-pointer">{todo.value}</label>
+        <label htmlFor={`todo-item-${todoAtom}`} className="text-gray-800 text-lg cursor-pointer">
+          {todo.value}
+        </label>
       </div>
       <Button onClick={handleDelete} variant="ghost" className="px-2">
         <X />
