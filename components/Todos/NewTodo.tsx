@@ -3,7 +3,7 @@ import { useState, useTransition, type ChangeEventHandler, type KeyboardEventHan
 import { Input } from '../ui/input';
 
 interface Props {
-  addTodo: (_todo: string) => void;
+  addTodo: (todo: string) => void;
 }
 
 export const NewTodo = (props: Props) => {

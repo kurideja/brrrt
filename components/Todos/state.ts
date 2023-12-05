@@ -1,29 +1,20 @@
-import { atom, type PrimitiveAtom } from 'jotai';
-import { nanoid } from 'nanoid';
-
-import { listAtomWithStorage, type Create } from '../state';
+import { atomWithInitStorage } from '@/utils/jotai';
+import { atom } from 'jotai';
+import { atomFamily } from 'jotai/utils';
 
 export interface ITodo {
-  value: string;
   uuid: string;
-  complete: boolean;
+  value?: string;
+  complete?: boolean;
 }
 
-export const baseTodosAtom = listAtomWithStorage<ITodo>('todos', []);
-
-export const todosAtom = atom(
-  (get) => {
-    const atoms = get(baseTodosAtom);
-    const completeItems = atoms.filter((a) => get(a).complete);
-    const incompleteItems = atoms.filter((a) => !get(a).complete);
-    return [...incompleteItems, ...completeItems];
+export const todoAtomFamily = atomFamily(
+  ({ value, uuid }: ITodo) => {
+    return atomWithInitStorage(`todo-${uuid}`, { uuid, value, completed: false });
   },
-  (_, set, update: PrimitiveAtom<ITodo>[]) => {
-    set(baseTodosAtom, update);
-  }
+  (a, b) => a.uuid === b.uuid
 );
 
-export const createTodoAtom = ({ value }: Create<ITodo, 'value'>) =>
-  atom({ value, complete: false, uuid: nanoid() });
+export const todosAtom = atomWithInitStorage<string[]>('todos', []);
 
 export const isTransparentTodoAtom = atom(false);

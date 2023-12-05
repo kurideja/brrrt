@@ -1,9 +1,10 @@
-import { useAtom, type PrimitiveAtom } from 'jotai';
+import { useAtom } from 'jotai';
+import { nanoid } from 'nanoid';
 import { useRef } from 'react';
 
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '../ui/card';
 import { NewTodo } from './NewTodo';
-import { createTodoAtom, todosAtom, type ITodo } from './state';
+import { todoAtomFamily, todosAtom } from './state';
 import { Todo } from './Todo';
 
 export const Todos = () => {
@@ -11,11 +12,14 @@ export const Todos = () => {
   const hoverRef = useRef<HTMLDivElement>(null);
 
   const handleAddTodo = (value: string) => {
-    setTodos([createTodoAtom({ value }), ...todos]);
+    const uuid = nanoid();
+    todoAtomFamily({ uuid, value });
+    setTodos([uuid, ...todos]);
   };
 
-  const handleRemoveTodo = (atom: PrimitiveAtom<ITodo>) => {
-    setTodos(todos.filter((todo) => todo !== atom));
+  const handleRemoveTodo = (uuid: string) => {
+    setTodos((prev) => prev.filter((prevId) => prevId !== uuid));
+    todoAtomFamily.remove({ uuid });
   };
 
   return (
@@ -27,8 +31,8 @@ export const Todos = () => {
 
       <CardContent>
         <NewTodo addTodo={handleAddTodo} />
-        {todos.map((todoAtom) => (
-          <Todo key={`${todoAtom}`} todoAtom={todoAtom} onDelete={handleRemoveTodo} />
+        {todos.map((uuid) => (
+          <Todo key={`todo-${uuid}`} uuid={uuid} onDelete={handleRemoveTodo} />
         ))}
       </CardContent>
     </Card>

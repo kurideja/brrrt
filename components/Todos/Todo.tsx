@@ -1,25 +1,25 @@
-import { useAtom, type PrimitiveAtom } from 'jotai';
+import { useAtom } from 'jotai';
 import { X } from 'lucide-react';
 import { useCallback, useState, type MouseEventHandler } from 'react';
 
 import { Button } from '../ui/button';
-import { type ITodo } from './state';
+import { todoAtomFamily } from './state';
 
 interface Props {
-  todoAtom: PrimitiveAtom<ITodo>;
-  onDelete: (atom: PrimitiveAtom<ITodo>) => void;
+  uuid: string;
+  onDelete: (uuid: string) => void;
 }
 
 export const Todo = (props: Props) => {
-  const { todoAtom, onDelete } = props;
-  const [todo, setTodo] = useAtom(todoAtom);
+  const { uuid, onDelete } = props;
+  const [todo, setTodo] = useAtom(todoAtomFamily({ uuid }));
   const [isHidden, setIsHidden] = useState(false);
 
   const performDelete = useCallback(() => {
     setTimeout(() => {
-      onDelete(todoAtom);
+      onDelete(uuid);
     }, 150);
-  }, [onDelete, todoAtom]);
+  }, [onDelete, uuid]);
 
   const handleDelete: MouseEventHandler<HTMLButtonElement> = (e) => {
     e.stopPropagation();
@@ -28,23 +28,34 @@ export const Todo = (props: Props) => {
   };
 
   const toggleComplete = () => {
-    setTodo({ ...todo, complete: !todo.complete });
+    setTodo({ ...todo, completed: !todo.completed });
+  };
+
+  const handleClick: MouseEventHandler<HTMLElement> = (e) => {
+    const target = e.target as HTMLElement;
+
+    if (['INPUT', 'LABEL'].includes(target.nodeName)) {
+      // Prevent propagated clicks
+      return;
+    }
+
+    toggleComplete();
   };
 
   return (
     <div
       data-state={isHidden ? 'hidden' : 'visible'}
       className="flex items-center justify-between bg-white shadow-md rounded-lg p-4 mb-2 hover:cursor-pointer data-[state=visible]:slide-in-from-top data-[state=hidden]:slide-out-to-right data-[state=hidden]:fade-out data-[state=visible]:animate-in data-[state=hidden]:animate-out data-[state=hidden]:bg-red-50"
-      onClick={toggleComplete}>
+      onClick={handleClick}>
       <div className="flex items-center">
         <input
           type="checkbox"
-          id={`todo-item-${todoAtom}`}
+          id={`todo-${uuid}`}
           className="form-checkbox h-5 w-5 text-blue-600 mr-2"
           onChange={toggleComplete}
-          checked={todo.complete}
+          checked={todo.completed}
         />
-        <label htmlFor={`todo-item-${todoAtom}`} className="text-gray-800 text-lg cursor-pointer">
+        <label htmlFor={`todo-${uuid}`} className="text-gray-800 text-lg cursor-pointer">
           {todo.value}
         </label>
       </div>
