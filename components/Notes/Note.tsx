@@ -4,14 +4,14 @@ import { EditorContent, useEditor } from '@tiptap/react';
 import StarterKit from '@tiptap/starter-kit';
 import { useAtom } from 'jotai';
 
-import { notesAtom } from './state';
-
 import './styles.css';
 
 import CodeBlockLowlight from '@tiptap/extension-code-block-lowlight';
 import Link from '@tiptap/extension-link';
 import { all, createLowlight } from 'lowlight';
 import { useEffect } from 'react';
+
+import { noteAtomFamily } from './state';
 
 const lowlight = createLowlight(all);
 
@@ -26,12 +26,17 @@ Image.configure({
   allowBase64: true,
 });
 
-export const Note = () => {
-  const [{ html }, setNotes] = useAtom(notesAtom);
+interface Props {
+  uuid: string;
+}
+
+export const Note = (props: Props) => {
+  const { uuid } = props;
+  const [{ html }, setNote] = useAtom(noteAtomFamily({ uuid }));
 
   const editor = useEditor({
     onUpdate: ({ editor }) => {
-      setNotes({ html: editor.getHTML() });
+      setNote({ html: editor.getHTML() });
     },
     extensions: [
       StarterKit.configure({ codeBlock: false }),
