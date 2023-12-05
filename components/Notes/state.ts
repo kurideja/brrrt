@@ -17,8 +17,7 @@ export const noteAtomFamily = atomFamily(
   (a, b) => a.uuid === b.uuid
 );
 
-const fromStorage = typeof localStorage !== undefined && localStorage.getItem('notes');
-
+const fromStorage = typeof localStorage !== 'undefined' ? localStorage.getItem('notes') : null;
 const initialNotes = (fromStorage && JSON.parse(fromStorage)) ?? [nanoid()];
 
 // TODO: initial value should only be taken when item in local storage does not exist.
