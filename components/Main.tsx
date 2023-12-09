@@ -3,13 +3,14 @@ import { Provider, useAtom } from 'jotai';
 
 import { Clipboard } from './Clips/Clipboard';
 import { Eject } from './Eject/Eject';
+import { useTabUrl } from './Main.hooks';
 import { globalStore, providerKeyAtom } from './state';
 import { Todos } from './Todos/Todos';
 import { Toaster } from './ui/toaster';
 
 export const Main = () => {
   const [{ key }] = useAtom(providerKeyAtom, { store: globalStore });
-
+  useTabUrl();
   return (
     <>
       <div className="flex w-full gap-4 p-4 flex-col container">
