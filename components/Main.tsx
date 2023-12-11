@@ -3,21 +3,29 @@ import { Provider, useAtom } from 'jotai';
 
 import { Clipboard } from './Clips/Clipboard';
 import { Eject } from './Eject/Eject';
-import { useTabUrl } from './Main.hooks';
+import { LabelDialog } from './Labels/LabelDialog';
 import { globalStore, providerKeyAtom } from './state';
+import { TabUrlInterceptor } from './TabUrl/TabUrlInterceptor';
 import { Todos } from './Todos/Todos';
 import { Toaster } from './ui/toaster';
 
-export const Main = () => {
+interface Props {
+  config?: {
+    enableUrlDetection?: boolean;
+  };
+}
+
+export const Main = (props: Props) => {
   const [{ key }] = useAtom(providerKeyAtom, { store: globalStore });
-  useTabUrl();
   return (
     <>
       <div className="flex w-full gap-4 p-4 flex-col container">
         <Provider key={key}>
+          {props?.config?.enableUrlDetection && <TabUrlInterceptor />}
           <div className="flex w-full gap-4">
             <Eject />
 
+            <LabelDialog />
             <main className="flex-1 flex flex-col gap-4">
               <section>
                 <Clipboard />

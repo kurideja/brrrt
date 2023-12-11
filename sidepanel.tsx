@@ -2,4 +2,8 @@ import '@/tabs/globals.css';
 
 import { Main } from '@/components/Main';
 
-export default Main;
+const Sidepanel = () => {
+  return <Main config={{ enableUrlDetection: true }} />;
+};
+
+export default Sidepanel;

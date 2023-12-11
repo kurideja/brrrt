@@ -31,3 +31,17 @@ export const listAtomWithStorage = <Value>(key: string, initialValue: Value[]) =
 
   return derivedAtom;
 };
+
+export const tabUrlAtom = atom<string>('');
+
+export const compactTabUrlAtom = atom((get) => {
+  const tabUrl = get(tabUrlAtom);
+  if (!URL.canParse(tabUrl)) {
+    return '';
+  }
+
+  const { host, port, pathname } = new URL(tabUrl);
+  const portPart = port ? `:${port}` : '';
+  const pathnamePart = pathname !== '/' ? pathname : '';
+  return `${host}${portPart}${pathnamePart}`;
+});

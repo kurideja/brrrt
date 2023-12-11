@@ -1,17 +1,35 @@
-import { Dialog, DialogContent, DialogFooter, DialogTrigger } from '@/components/ui/dialog';
-import { Form } from '@/components/ui/form';
+import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
+import { Button } from '@/components/ui/button';
+import {
+  Dialog,
+  DialogClose,
+  DialogContent,
+  DialogFooter,
+  DialogTrigger,
+} from '@/components/ui/dialog';
+import {
+  Form,
+  FormControl,
+  FormField,
+  FormItem,
+  FormLabel,
+  FormMessage,
+} from '@/components/ui/form';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { useToast } from '@/components/ui/use-toast';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { useAtom } from 'jotai';
+import { useAtom, useAtomValue } from 'jotai';
+import { Sidebar } from 'lucide-react';
 import { nanoid } from 'nanoid';
 import { useEffect, useMemo, useState } from 'react';
-import { useForm } from 'react-hook-form';
+import { useFieldArray, useForm } from 'react-hook-form';
 import { z } from 'zod';
 
-import { Button } from '../ui/button';
-import { FormControl, FormField, FormItem, FormLabel, FormMessage } from '../ui/form';
-import { Input } from '../ui/input';
-import { useToast } from '../ui/use-toast';
-import { filteredLabelsAtom, labelAtomFamily, labelsAtom, type ILabel } from './state';
+import { tabUrlAtom } from '../state';
+import { DeleteContextUrl } from './DeleteContextUrl';
+import { LabelContextUrlSuggestion } from './LabelContextUrlSuggestion';
+import { hydratedLabelsAtom, labelAtomFamily, labelsAtom, type ILabel } from './state';
 
 interface Props {
   title?: string;
@@ -20,8 +38,9 @@ interface Props {
 
 export const LabelDialog = (props: Props) => {
   const { title, onCreated } = props;
-  const [filteredLabels, setFilteredLabels] = useAtom(filteredLabelsAtom);
-  const [labels, setLabels] = useAtom(labelsAtom);
+  const tabUrl = useAtomValue(tabUrlAtom);
+  const hydratedLabels = useAtomValue(hydratedLabelsAtom);
+  const [_, setLabels] = useAtom(labelsAtom);
   const { toast } = useToast();
   const [open, setOpen] = useState(false);
 
@@ -35,15 +54,22 @@ export const LabelDialog = (props: Props) => {
           .min(1)
           .refine(
             (title) =>
-              filteredLabels
+              hydratedLabels
                 .map(({ title }) => title?.toLocaleLowerCase())
                 .every((existingTitle) => existingTitle !== title),
             {
               message: 'Label with this title already exists.',
             }
           ),
+        context: z.array(
+          z.object({
+            host: z.string(),
+            port: z.string(),
+            pathname: z.string(),
+          })
+        ),
       }),
-    [filteredLabels]
+    [hydratedLabels]
   );
 
   type FormValues = z.infer<typeof formSchema>;
@@ -51,24 +77,50 @@ export const LabelDialog = (props: Props) => {
     resolver: zodResolver(formSchema),
     defaultValues: {
       title,
+      context: [],
     },
     mode: 'onSubmit',
   });
 
+  const { fields, append, remove } = useFieldArray({
+    control: form.control,
+    name: 'context',
+  });
+
   const {
     formState: { isValid },
+    setValue,
   } = form;
 
   const onSubmit = (data: FormValues) => {
-    const { title = '' } = data;
+    const { title = '', context } = data;
     const uuid = nanoid();
-    labelAtomFamily({ uuid, title });
+    labelAtomFamily({ uuid, title, context });
     setLabels((prev) => [...prev, uuid]);
     onCreated && onCreated({ uuid, title });
     setOpen(false);
+    toast({
+      title: `Label ${title} saved!`,
+    });
   };
 
-  useEffect(() => form.setValue('title', title || ''), [form, title]);
+  const deleteContextUrl = (index: number) => {
+    remove(index);
+  };
+
+  const addContextUrl = () => {
+    append({ host: '', port: '', pathname: '' });
+  };
+
+  const addCurrentContextUrl = () => {
+    append({ host: '', port: '', pathname: '' });
+    const { host, port, pathname } = new URL(tabUrl);
+    setValue(`context.${fields.length}.host`, host);
+    setValue(`context.${fields.length}.port`, port);
+    setValue(`context.${fields.length}.pathname`, pathname);
+  };
+
+  useEffect(() => setValue('title', title || ''), [setValue, title]);
 
   return (
     <Dialog open={open} onOpenChange={setOpen}>
@@ -79,7 +131,7 @@ export const LabelDialog = (props: Props) => {
           </Button>
         </DialogTrigger>
       </div>
-      <DialogContent>
+      <DialogContent className="max-w-3xl">
         <Form {...form}>
           <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-8">
             <FormField
@@ -95,9 +147,104 @@ export const LabelDialog = (props: Props) => {
                 </FormItem>
               )}
             />
+            <div className="space-y-2">
+              <Label>Context</Label>
+
+              <div className="hidden md:flex flex-row gap-1 justify-around font-bold">
+                <span>Host</span>
+                <span>Port</span>
+                <span>Pathname</span>
+                <span />
+              </div>
+              {fields.length === 0 && (
+                <Alert>
+                  <Sidebar className="h-4 w-4" />
+                  <AlertTitle>Contexts are detected only when using a sidebar extension</AlertTitle>
+                  <AlertDescription className="space-y-4">
+                    <div>
+                      With the <strong className="font-bold">Brrrt</strong> sidebar active, items
+                      labeled in relation to the current URL receive priority. This prioritization
+                      is based on matching the URL&#39;s host, port, and pathname.
+                    </div>
+                  </AlertDescription>
+                </Alert>
+              )}
+              {fields.map((field, index) => {
+                return (
+                  <div
+                    key={field.id}
+                    className="flex flex-col md:flex-row gap-1 p-2 bg-slate-100 rounded-md">
+                    <FormField
+                      {...form.register(`context.${index}.host`)}
+                      render={({ field }) => (
+                        <FormItem className="md:space-y-0">
+                          <FormLabel className="md:hidden">Host</FormLabel>
+                          <FormControl>
+                            <Input
+                              placeholder="www.example.com"
+                              autoComplete="off"
+                              {...field}
+                              autoFocus
+                            />
+                          </FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+                    <FormField
+                      {...form.register(`context.${index}.port`)}
+                      render={({ field }) => (
+                        <FormItem className="md:space-y-0">
+                          <FormLabel className="md:hidden">Port</FormLabel>
+                          <FormControl>
+                            <Input placeholder="3000" autoComplete="off" {...field} autoFocus />
+                          </FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+                    <FormField
+                      {...form.register(`context.${index}.pathname`)}
+                      render={({ field }) => (
+                        <FormItem className="md:space-y-0">
+                          <FormLabel className="md:hidden">Pathname</FormLabel>
+                          <FormControl>
+                            <Input
+                              placeholder="/example/"
+                              autoComplete="off"
+                              {...field}
+                              autoFocus
+                            />
+                          </FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+
+                    <div>
+                      <DeleteContextUrl
+                        onConfirm={() => deleteContextUrl(index)}
+                        url={form.getValues('context')[index]}
+                      />
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+
+            <LabelContextUrlSuggestion handleSuggestion={addCurrentContextUrl} />
+
+            <Button type="button" onClick={addContextUrl}>
+              Add context URL
+            </Button>
             <DialogFooter>
+              <DialogClose asChild>
+                <Button type="button" variant="secondary">
+                  Close
+                </Button>
+              </DialogClose>
               <Button type="submit" disabled={!isValid}>
-                Add label
+                Save
               </Button>
             </DialogFooter>
           </form>

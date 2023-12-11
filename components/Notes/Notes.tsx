@@ -40,8 +40,6 @@ export const Notes = () => {
   useEffect(() => {
     const show = showSettings;
 
-    console.log('HIDE', !show);
-
     if (!show && toolbarParentRef.current) {
       toolbarParentRef.current.style.overflow = 'hidden';
       return;

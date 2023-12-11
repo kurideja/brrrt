@@ -6,12 +6,12 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { cx } from 'class-variance-authority';
 import { useCombobox, useMultipleSelection } from 'downshift';
-import { useAtom } from 'jotai';
+import { useAtomValue } from 'jotai';
 import { ArrowDown, X } from 'lucide-react';
 import { useMemo, useState } from 'react';
 
 import { LabelDialog } from './LabelDialog';
-import { filteredLabelsAtom, type ILabel } from './state';
+import { hydratedLabelsAtom, type ILabel } from './state';
 
 function getFilteredLabels(items: ILabel[], selectedItems: ILabel[], inputValue: string) {
   const lowerCasedInputValue = inputValue.toLowerCase();
@@ -27,11 +27,11 @@ function getFilteredLabels(items: ILabel[], selectedItems: ILabel[], inputValue:
 export function LabelSelector() {
   const [inputValue, setInputValue] = useState('');
   const [selectedItems, setSelectedItems] = useState([]);
-  const [labels] = useAtom(filteredLabelsAtom);
+  const hydratedLabels = useAtomValue(hydratedLabelsAtom);
 
   const items = useMemo(
-    () => getFilteredLabels(labels, selectedItems, inputValue),
-    [labels, selectedItems, inputValue]
+    () => getFilteredLabels(hydratedLabels, selectedItems, inputValue),
+    [hydratedLabels, selectedItems, inputValue]
   );
 
   const { getSelectedItemProps, getDropdownProps, removeSelectedItem } = useMultipleSelection({

@@ -40,7 +40,7 @@ export const DeleteNote = (props: Props) => {
   return (
     <AlertDialog>
       <AlertDialogTrigger asChild>
-        <Button variant="destructive">Delete {title}?</Button>
+        <Button variant="destructive">Delete {title}</Button>
       </AlertDialogTrigger>
       <AlertDialogContent>
         <AlertDialogHeader>
