@@ -3,7 +3,7 @@ import { atom } from 'jotai';
 import { atomFamily } from 'jotai/utils';
 import { nanoid } from 'nanoid';
 
-import type { ILabel } from '../Labels/state';
+import { labelAtomFamily, type ILabel } from '../Labels/state';
 
 interface INote {
   uuid: string;
@@ -18,6 +18,7 @@ export const noteAtomFamily = atomFamily(
 <code># Heading 1</code>, <code>## Heading 2</code> and multiple other markdown features available.
 `;
     return atomWithInitStorage(`note-${uuid}`, {
+      uuid,
       html: initialNote,
       title: '',
       labels: [] as ILabel['uuid'][],
@@ -31,6 +32,37 @@ const initialNotes = (fromStorage && JSON.parse(fromStorage)) ?? [nanoid()];
 
 export const showNotesSettingsAtom = atom(false);
 
-// TODO: initial value should only be taken when item in local storage does not exist.
-// TODO: However, initial note with random nanoid() was used in subsequent refreshes.
 export const notesAtom = atomWithInitStorage<string[]>('notes', initialNotes);
+
+const baseSelectedNoteIdAtom = atom<string | null>(null);
+
+export const selectedNoteAtom = atom(
+  (get) => {
+    const candidates = [get(baseSelectedNoteIdAtom), get(notesAtom)[get(notesAtom).length - 1]];
+
+    const uuid = get(notesAtom).find((id) => {
+      console.log(id, ' in ', candidates, candidates.includes(id));
+
+      return candidates.includes(id);
+    }) as string;
+
+    return get(noteAtomFamily({ uuid }));
+  },
+  (_, set, uuid: string) => {
+    set(baseSelectedNoteIdAtom, uuid);
+    // Simple implementation in order to preserve last selected note when a new tab is opened
+    localStorage.setItem('selected-note', uuid);
+  }
+);
+
+export const selectedNoteLabelsAtom = atom((get) => {
+  const selectedNote = get(selectedNoteAtom);
+
+  if (!selectedNote) {
+    return [];
+  }
+
+  return selectedNote.labels.map((labelUuid) =>
+    get(labelAtomFamily({ uuid: labelUuid } as ILabel))
+  );
+});

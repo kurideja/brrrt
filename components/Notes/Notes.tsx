@@ -1,21 +1,29 @@
+import { Badge } from '@/components/ui/badge';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { animated, useSpring } from '@react-spring/web';
 import { cx } from 'class-variance-authority';
-import { useAtom } from 'jotai';
+import { useAtom, useAtomValue } from 'jotai';
 import { Plus, Settings } from 'lucide-react';
 import { nanoid } from 'nanoid';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef } from 'react';
 
 import { Button } from '../ui/button';
 import { Card, CardContent } from '../ui/card';
 import { Note } from './Note';
 import { NoteTabTrigger } from './NoteTabTrigger';
 import { NoteToolbar } from './NoteToolbar';
-import { noteAtomFamily, notesAtom, showNotesSettingsAtom } from './state';
+import {
+  noteAtomFamily,
+  notesAtom,
+  selectedNoteAtom,
+  selectedNoteLabelsAtom,
+  showNotesSettingsAtom,
+} from './state';
 
 export const Notes = () => {
   const [notes, setNotes] = useAtom(notesAtom);
-  const [selectedNote, setSelectedNote] = useState(notes[0]);
+  const [selectedNote, setSelectedNote] = useAtom(selectedNoteAtom);
+  const selectedNoteLabels = useAtomValue(selectedNoteLabelsAtom);
   const [showSettings, setShowSettings] = useAtom(showNotesSettingsAtom);
   const toolbarRef = useRef<HTMLDivElement>(null);
   const toolbarParentRef = useRef<HTMLDivElement>(null);
@@ -33,7 +41,9 @@ export const Notes = () => {
   const addNote = () => {
     const uuid = nanoid();
     noteAtomFamily({ uuid });
-    setNotes((prev) => [...prev, uuid]);
+    setNotes((prev) => {
+      return [...prev, uuid];
+    });
     setSelectedNote(uuid);
   };
 
@@ -46,8 +56,9 @@ export const Notes = () => {
     }
 
     const timeout = setTimeout(() => {
-      if (toolbarParentRef.current && show) {
+      if (toolbarParentRef.current && toolbarRef.current && show) {
         // Hack in order to avoid overflow when labels are added
+        toolbarRef.current.style.height = 'auto';
         toolbarParentRef.current.style.height = 'auto';
         toolbarParentRef.current.style.overflow = 'visible';
       }
@@ -56,18 +67,15 @@ export const Notes = () => {
     return () => clearTimeout(timeout);
   }, [showSettings]);
 
-  const onSelectTab = useCallback((note: string) => {
-    setSelectedNote(note);
-  }, []);
-
-  useEffect(() => {
-    if (!notes.includes(selectedNote)) {
-      setSelectedNote(notes[0]);
-    }
-  }, [notes, selectedNote]);
+  const onSelectTab = useCallback(
+    (note: string) => {
+      setSelectedNote(note);
+    },
+    [setSelectedNote]
+  );
 
   return (
-    <Tabs defaultValue={`tab-${notes[0]}`} value={`tab-${selectedNote}`}>
+    <Tabs defaultValue={`tab-${notes[0]}`} value={`tab-${selectedNote.uuid}`}>
       <div className="flex justify-between">
         <TabsList className={cx(showSettings && 'rounded-b-none transition-all')}>
           {notes.map((note) => (
@@ -91,9 +99,19 @@ export const Notes = () => {
         </Button>
       </div>
 
+      {!showSettings && selectedNoteLabels.length > 0 && (
+        <div className="mt-2 mx-2">
+          {selectedNoteLabels.map((label) => (
+            <Badge key={label.uuid} variant="secondary">
+              {label.title}
+            </Badge>
+          ))}
+        </div>
+      )}
+
       <animated.div style={style} className="mb-2 overflow-hidden" ref={toolbarParentRef}>
         <div ref={toolbarRef}>
-          <NoteToolbar noteId={selectedNote} />
+          <NoteToolbar noteId={selectedNote.uuid} />
         </div>
       </animated.div>
 
