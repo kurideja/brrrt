@@ -48,6 +48,17 @@ export const Notes = () => {
   };
 
   useEffect(() => {
+    const onFocus = () => {
+      // When user has multiple tabs, ensure that refreshing the window will preserve currently open note
+      setSelectedNote(selectedNote.uuid);
+    };
+
+    window.addEventListener('focus', onFocus);
+
+    return () => window.removeEventListener('focus', onFocus);
+  });
+
+  useEffect(() => {
     const show = showSettings;
 
     if (!show && toolbarParentRef.current) {

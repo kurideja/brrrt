@@ -34,17 +34,19 @@ export const showNotesSettingsAtom = atom(false);
 
 export const notesAtom = atomWithInitStorage<string[]>('notes', initialNotes);
 
-const baseSelectedNoteIdAtom = atom<string | null>(null);
+const baseSelectedNoteIdAtom = atom<string | null>(localStorage.getItem('selected-note'));
 
 export const selectedNoteAtom = atom(
   (get) => {
     const candidates = [get(baseSelectedNoteIdAtom), get(notesAtom)[get(notesAtom).length - 1]];
 
     const uuid = get(notesAtom).find((id) => {
-      console.log(id, ' in ', candidates, candidates.includes(id));
-
       return candidates.includes(id);
-    }) as string;
+    });
+
+    if (!uuid) {
+      throw new Error('[Notes]: list should have at least one item.');
+    }
 
     return get(noteAtomFamily({ uuid }));
   },
