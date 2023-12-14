@@ -70,7 +70,7 @@ export const LabelDialog = (props: Props) => {
           })
         ),
       }),
-    []
+    [labels]
   );
 
   type FormValues = z.infer<typeof formSchema>;

@@ -70,7 +70,6 @@ export function LabelSelector(props: Props) {
     getInputProps,
     highlightedIndex,
     getItemProps,
-    selectedItem,
   } = useCombobox({
     items: dropdownItems,
     itemToString(item) {

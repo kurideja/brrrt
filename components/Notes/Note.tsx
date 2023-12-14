@@ -36,7 +36,7 @@ export const Note = (props: Props) => {
 
   const editor = useEditor({
     onUpdate: ({ editor }) => {
-      setNote({ html: editor.getHTML() });
+      setNote((prev) => ({ ...prev, html: editor.getHTML() }));
     },
     extensions: [
       StarterKit.configure({ codeBlock: false }),
