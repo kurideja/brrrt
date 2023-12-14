@@ -3,6 +3,7 @@ import { useAtom } from 'jotai';
 import { useCallback, type ChangeEventHandler } from 'react';
 
 import { LabelSelector } from '../Labels/LabelSelector';
+import type { ILabel } from '../Labels/state';
 import { DeleteNote } from './DeleteNote';
 import { noteAtomFamily } from './state';
 import { useNoteTitle } from './useNoteTitle';
@@ -18,10 +19,14 @@ export const NoteToolbar = (props: Props) => {
 
   const onTitleChange: ChangeEventHandler<HTMLInputElement> = useCallback(
     (e) => {
-      setNote({ ...note, title: e.target.value });
+      setNote((prev) => ({ ...prev, title: e.target.value }));
     },
-    [note, setNote]
+    [setNote]
   );
+
+  const handleLabelSelection = (labels: ILabel['uuid'][]) => {
+    setNote((prev) => ({ ...prev, labels }));
+  };
 
   return (
     <div className="flex flex-col gap-2 bg-slate-100 p-4 rounded-b-md">
@@ -30,7 +35,7 @@ export const NoteToolbar = (props: Props) => {
         <DeleteNote noteId={noteId} />
       </div>
       <div>
-        <LabelSelector />
+        <LabelSelector onChange={handleLabelSelection} initialValue={note.labels} />
       </div>
     </div>
   );

@@ -12,23 +12,18 @@ import {
 import { Button } from '@/components/ui/button';
 import { Trash } from 'lucide-react';
 
+import { formatContextUrl } from './formatContextUrl';
+import type { IContextUrl } from './state';
+
 interface Props {
   onConfirm: () => void;
-  url: { host: string; port: string; pathname: string };
+  url: IContextUrl;
 }
 
 export const DeleteContextUrl = (props: Props) => {
   const { onConfirm, url } = props;
 
-  const urlParts = [
-    url.host ? url.host : <span className="text-muted-foreground">host</span>,
-    Boolean(url.port) && `:${url.port}`,
-    Boolean(url.pathname && url.pathname !== '/') ? (
-      url.pathname
-    ) : (
-      <span className="text-muted-foreground">/pathname</span>
-    ),
-  ];
+  const urlParts = formatContextUrl(url);
 
   return (
     <AlertDialog>

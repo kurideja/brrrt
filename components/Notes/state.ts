@@ -3,10 +3,13 @@ import { atom } from 'jotai';
 import { atomFamily } from 'jotai/utils';
 import { nanoid } from 'nanoid';
 
+import type { ILabel } from '../Labels/state';
+
 interface INote {
   uuid: string;
   html?: string;
   title?: string;
+  labels?: ILabel['uuid'][];
 }
 
 export const noteAtomFamily = atomFamily(
@@ -17,6 +20,7 @@ export const noteAtomFamily = atomFamily(
     return atomWithInitStorage(`note-${uuid}`, {
       html: initialNote,
       title: '',
+      labels: [] as ILabel['uuid'][],
     });
   },
   (a, b) => a.uuid === b.uuid

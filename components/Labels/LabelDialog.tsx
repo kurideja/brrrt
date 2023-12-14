@@ -29,18 +29,18 @@ import { z } from 'zod';
 import { tabUrlAtom } from '../state';
 import { DeleteContextUrl } from './DeleteContextUrl';
 import { LabelContextUrlSuggestion } from './LabelContextUrlSuggestion';
-import { hydratedLabelsAtom, labelAtomFamily, labelsAtom, type ILabel } from './state';
+import { labelAtomFamily, labelIdsAtom, labelsAtom } from './state';
 
 interface Props {
   title?: string;
-  onCreated?: (label: ILabel) => void;
+  onCreated?: (labelId: string) => void;
 }
 
 export const LabelDialog = (props: Props) => {
   const { title, onCreated } = props;
   const tabUrl = useAtomValue(tabUrlAtom);
-  const hydratedLabels = useAtomValue(hydratedLabelsAtom);
-  const [_, setLabels] = useAtom(labelsAtom);
+  const [_, setLabelIds] = useAtom(labelIdsAtom);
+  const labels = useAtomValue(labelsAtom);
   const { toast } = useToast();
   const [open, setOpen] = useState(false);
 
@@ -54,7 +54,7 @@ export const LabelDialog = (props: Props) => {
           .min(1)
           .refine(
             (title) =>
-              hydratedLabels
+              labels
                 .map(({ title }) => title?.toLocaleLowerCase())
                 .every((existingTitle) => existingTitle !== title),
             {
@@ -66,10 +66,11 @@ export const LabelDialog = (props: Props) => {
             host: z.string(),
             port: z.string(),
             pathname: z.string(),
+            uuid: z.string(),
           })
         ),
       }),
-    [hydratedLabels]
+    []
   );
 
   type FormValues = z.infer<typeof formSchema>;
@@ -96,8 +97,8 @@ export const LabelDialog = (props: Props) => {
     const { title = '', context } = data;
     const uuid = nanoid();
     labelAtomFamily({ uuid, title, context });
-    setLabels((prev) => [...prev, uuid]);
-    onCreated && onCreated({ uuid, title });
+    setLabelIds((prev) => [...prev, uuid]);
+    onCreated && onCreated(uuid);
     setOpen(false);
     toast({
       title: `Label ${title} saved!`,
@@ -109,11 +110,11 @@ export const LabelDialog = (props: Props) => {
   };
 
   const addContextUrl = () => {
-    append({ host: '', port: '', pathname: '' });
+    append({ host: '', port: '', pathname: '', uuid: nanoid() });
   };
 
   const addCurrentContextUrl = () => {
-    append({ host: '', port: '', pathname: '' });
+    append({ host: '', port: '', pathname: '', uuid: nanoid() });
     const { host, port, pathname } = new URL(tabUrl);
     setValue(`context.${fields.length}.host`, host);
     setValue(`context.${fields.length}.port`, port);
@@ -223,6 +224,7 @@ export const LabelDialog = (props: Props) => {
 
                     <div>
                       <DeleteContextUrl
+                        key={`delete-${field.id}`}
                         onConfirm={() => deleteContextUrl(index)}
                         url={form.getValues('context')[index]}
                       />
