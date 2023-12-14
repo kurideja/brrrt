@@ -8,5 +8,5 @@ export const NoteTabTrigger = (props: Props) => {
   const { noteId } = props;
   const title = useNoteTitle(noteId);
 
-  return <>{title}</>;
+  return <span>{title}</span>;
 };

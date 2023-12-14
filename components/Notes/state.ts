@@ -34,7 +34,9 @@ export const showNotesSettingsAtom = atom(false);
 
 export const notesAtom = atomWithInitStorage<string[]>('notes', initialNotes);
 
-const baseSelectedNoteIdAtom = atom<string | null>(localStorage.getItem('selected-note'));
+const baseSelectedNoteIdAtom = atom<string | null>(
+  typeof localStorage !== 'undefined' ? localStorage.getItem('selected-note') : null
+);
 
 export const selectedNoteAtom = atom(
   (get) => {

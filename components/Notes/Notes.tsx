@@ -1,5 +1,6 @@
 import { Badge } from '@/components/ui/badge';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { useDidMount } from '@/hooks/useDidMount';
 import { animated, useSpring } from '@react-spring/web';
 import { cx } from 'class-variance-authority';
 import { useAtom, useAtomValue } from 'jotai';
@@ -27,6 +28,7 @@ export const Notes = () => {
   const [showSettings, setShowSettings] = useAtom(showNotesSettingsAtom);
   const toolbarRef = useRef<HTMLDivElement>(null);
   const toolbarParentRef = useRef<HTMLDivElement>(null);
+  const didMount = useDidMount();
 
   const [style] = useSpring(() => {
     return {
@@ -85,6 +87,10 @@ export const Notes = () => {
     [setSelectedNote]
   );
 
+  if (!didMount) {
+    // Have hydration errors, should find a better way to prevent issues with next.js. Or migrate to vite.
+    return null;
+  }
   return (
     <Tabs defaultValue={`tab-${notes[0]}`} value={`tab-${selectedNote.uuid}`}>
       <div className="flex justify-between">
