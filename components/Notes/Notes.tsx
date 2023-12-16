@@ -1,12 +1,10 @@
 import { Badge } from '@/components/ui/badge';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { useDidMount } from '@/hooks/useDidMount';
-import { animated, useSpring } from '@react-spring/web';
 import { cx } from 'class-variance-authority';
 import { useAtom, useAtomValue } from 'jotai';
 import { Plus, Settings } from 'lucide-react';
 import { nanoid } from 'nanoid';
-import { useCallback, useEffect, useRef } from 'react';
+import { useCallback, useEffect } from 'react';
 
 import { Button } from '../ui/button';
 import { Card, CardContent } from '../ui/card';
@@ -26,19 +24,6 @@ export const Notes = () => {
   const [selectedNote, setSelectedNote] = useAtom(selectedNoteAtom);
   const selectedNoteLabels = useAtomValue(selectedNoteLabelsAtom);
   const [showSettings, setShowSettings] = useAtom(showNotesSettingsAtom);
-  const toolbarRef = useRef<HTMLDivElement>(null);
-  const toolbarParentRef = useRef<HTMLDivElement>(null);
-  const didMount = useDidMount();
-
-  const [style] = useSpring(() => {
-    return {
-      from: { height: showSettings ? 0 : toolbarRef.current?.scrollHeight },
-      to: { height: showSettings ? toolbarRef.current?.scrollHeight : 0 },
-      config: {
-        duration: 100,
-      },
-    };
-  }, [showSettings]);
 
   const addNote = () => {
     const uuid = nanoid();
@@ -60,26 +45,6 @@ export const Notes = () => {
     return () => window.removeEventListener('focus', onFocus);
   });
 
-  useEffect(() => {
-    const show = showSettings;
-
-    if (!show && toolbarParentRef.current) {
-      toolbarParentRef.current.style.overflow = 'hidden';
-      return;
-    }
-
-    const timeout = setTimeout(() => {
-      if (toolbarParentRef.current && toolbarRef.current && show) {
-        // Hack in order to avoid overflow when labels are added
-        toolbarRef.current.style.height = 'auto';
-        toolbarParentRef.current.style.height = 'auto';
-        toolbarParentRef.current.style.overflow = 'visible';
-      }
-    }, 300);
-
-    return () => clearTimeout(timeout);
-  }, [showSettings]);
-
   const onSelectTab = useCallback(
     (note: string) => {
       setSelectedNote(note);
@@ -87,10 +52,13 @@ export const Notes = () => {
     [setSelectedNote]
   );
 
-  if (!didMount) {
-    // Have hydration errors, should find a better way to prevent issues with next.js. Or migrate to vite.
-    return null;
-  }
+  const toggleSettings = () => {
+    setShowSettings((prev) => {
+      console.log(prev);
+      return !prev;
+    });
+  };
+
   return (
     <Tabs defaultValue={`tab-${notes[0]}`} value={`tab-${selectedNote.uuid}`}>
       <div className="flex justify-between">
@@ -110,7 +78,7 @@ export const Notes = () => {
         </TabsList>
         <Button
           variant="ghost"
-          onClick={() => setShowSettings((prev) => !prev)}
+          onClick={toggleSettings}
           className={cx(showSettings && 'bg-slate-100 rounded-b-none transition-all')}>
           <Settings />
         </Button>
@@ -126,11 +94,7 @@ export const Notes = () => {
         </div>
       )}
 
-      <animated.div style={style} className="mb-2 overflow-hidden" ref={toolbarParentRef}>
-        <div ref={toolbarRef}>
-          <NoteToolbar noteId={selectedNote.uuid} />
-        </div>
-      </animated.div>
+      {showSettings && <NoteToolbar noteId={selectedNote.uuid} />}
 
       {notes.map((note) => {
         return (

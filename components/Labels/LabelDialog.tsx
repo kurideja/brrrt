@@ -100,6 +100,7 @@ export const LabelDialog = (props: Props) => {
     setLabelIds((prev) => [...prev, uuid]);
     onCreated && onCreated(uuid);
     setOpen(false);
+    form.reset();
     toast({
       title: `Label ${title} saved!`,
     });
