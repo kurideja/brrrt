@@ -68,3 +68,9 @@ export const labelSelectorEmptyStateTypeAtom = atom<'duplicate' | 'empty' | 'sug
     return 'suggestion';
   }
 );
+
+export const sortedLabelsAtom = atom((get) => {
+  return get(labelsAtom).sort((a, b) => (a.title < b.title ? -1 : 1));
+});
+
+export const globalLabelFilterAtom = atomWithReset<string[]>([]);

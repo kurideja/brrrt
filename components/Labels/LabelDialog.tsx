@@ -77,10 +77,10 @@ export const LabelDialog = (props: Props) => {
   const form = useForm<z.infer<typeof formSchema>>({
     resolver: zodResolver(formSchema),
     defaultValues: {
-      title,
+      title: '',
       context: [],
     },
-    mode: 'onSubmit',
+    mode: 'all',
   });
 
   const { fields, append, remove } = useFieldArray({
@@ -93,6 +93,12 @@ export const LabelDialog = (props: Props) => {
     setValue,
   } = form;
 
+  useEffect(() => {
+    if (open) {
+      setValue('title', title ?? '');
+    }
+  }, [open, setValue, title]);
+
   const onSubmit = (data: FormValues) => {
     const { title = '', context } = data;
     const uuid = nanoid();
@@ -100,7 +106,6 @@ export const LabelDialog = (props: Props) => {
     setLabelIds((prev) => [...prev, uuid]);
     onCreated && onCreated(uuid);
     setOpen(false);
-    form.reset();
     toast({
       title: `Label ${title} saved!`,
     });
@@ -124,8 +129,13 @@ export const LabelDialog = (props: Props) => {
 
   useEffect(() => setValue('title', title || ''), [setValue, title]);
 
+  const onOpenChange = (isOpen: boolean) => {
+    setOpen(isOpen);
+    form.reset();
+  };
+
   return (
-    <Dialog open={open} onOpenChange={setOpen}>
+    <Dialog open={open} onOpenChange={onOpenChange}>
       <div>
         <DialogTrigger asChild>
           <Button variant="outline" onClick={() => setOpen(true)}>

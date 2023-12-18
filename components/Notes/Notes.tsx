@@ -52,17 +52,12 @@ export const Notes = () => {
     [setSelectedNote]
   );
 
-  const toggleSettings = () => {
-    setShowSettings((prev) => {
-      console.log(prev);
-      return !prev;
-    });
-  };
+  const toggleSettings = () => setShowSettings((prev) => !prev);
 
   return (
     <Tabs defaultValue={`tab-${notes[0]}`} value={`tab-${selectedNote.uuid}`}>
       <div className="flex justify-between">
-        <TabsList className={cx(showSettings && 'rounded-b-none transition-all')}>
+        <TabsList className={cx(showSettings && 'rounded-b-none', !showSettings && 'mb-2')}>
           {notes.map((note) => (
             <TabsTrigger
               key={`trigger-note-${note}`}
@@ -79,13 +74,12 @@ export const Notes = () => {
         <Button
           variant="ghost"
           onClick={toggleSettings}
-          className={cx(showSettings && 'bg-slate-100 rounded-b-none transition-all')}>
+          className={cx(showSettings && 'bg-slate-100 rounded-b-none transition-all', 'px-2 mr-2')}>
           <Settings />
         </Button>
       </div>
-
       {!showSettings && selectedNoteLabels.length > 0 && (
-        <div className="mt-2 mx-2">
+        <div className="m-2 flex gap-1 flex-wrap">
           {selectedNoteLabels.map((label) => (
             <Badge key={label.uuid} variant="secondary">
               {label.title}

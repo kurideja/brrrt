@@ -1,9 +1,8 @@
 import { Notes } from '@/components/Notes/Notes';
+import { Sidebar } from '@/components/Sidebar/Sidebar';
 import { Provider, useAtom } from 'jotai';
 
 import { Clipboard } from './Clips/Clipboard';
-import { Eject } from './Eject/Eject';
-import { LabelDialog } from './Labels/LabelDialog';
 import { globalStore, providerKeyAtom } from './state';
 import { TabUrlInterceptor } from './TabUrl/TabUrlInterceptor';
 import { Todos } from './Todos/Todos';
@@ -23,9 +22,7 @@ export const Main = (props: Props) => {
         <Provider key={key}>
           {props?.config?.enableUrlDetection && <TabUrlInterceptor />}
           <div className="flex w-full gap-4">
-            <Eject />
-
-            <LabelDialog />
+            <Sidebar />
             <main className="flex-1 flex flex-col gap-4">
               <section>
                 <Clipboard />

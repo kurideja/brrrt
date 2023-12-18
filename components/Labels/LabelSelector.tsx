@@ -4,12 +4,13 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { Popover, PopoverAnchor, PopoverContent } from '@/components/ui/popover';
 import { cx } from 'class-variance-authority';
 import { useCombobox, useMultipleSelection } from 'downshift';
 import { useAtom, useAtomValue } from 'jotai';
 import { RESET } from 'jotai/utils';
 import { ArrowDown, X } from 'lucide-react';
-import { useEffect } from 'react';
+import { memo, useEffect } from 'react';
 
 import { formatContextUrl } from './formatContextUrl';
 import { LabelDialog } from './LabelDialog';
@@ -26,7 +27,7 @@ interface Props {
   initialValue: string[];
 }
 
-export function LabelSelector(props: Props) {
+export const LabelSelector = memo((props: Props) => {
   const { onChange, initialValue } = props;
   const [inputValue, setInputValue] = useAtom(labelSelectorQueryAtom);
   const [selectedLabelIds, setSelectedLabelIds] = useAtom(selectedLabelIdsAtom);
@@ -143,22 +144,29 @@ export function LabelSelector(props: Props) {
           );
         })}
       </div>
-      <div className="inline-flex gap-2 items-center flex-wrap">
-        <div className="flex gap-2 grow relative">
-          <Input
-            placeholder="Select labels"
-            className="w-full"
-            {...getInputProps(getDropdownProps({ preventKeyAction: isOpen }))}
-          />
-          <Button variant="outline" className="px-2" {...getToggleButtonProps()}>
-            <ArrowDown />
-          </Button>
 
-          <ul
-            className={`absolute w-inherit bg-white mt-1 shadow-md max-h-80 overflow-auto p-0 z-10 top-[100%] left-0 ${
-              !(isOpen && dropdownItems.length) && 'hidden'
-            }`}
-            {...getMenuProps()}>
+      <Popover open={true}>
+        <PopoverAnchor>
+          <div className="flex gap-2 grow relative">
+            <Input
+              placeholder="Select labels"
+              className="w-full"
+              {...getInputProps(getDropdownProps({ preventKeyAction: isOpen }))}
+            />
+            <Button variant="outline" type="button" className="px-2" {...getToggleButtonProps()}>
+              <ArrowDown />
+            </Button>
+          </div>
+        </PopoverAnchor>
+        <PopoverContent
+          align="start"
+          className={cx(
+            !(isOpen && dropdownItems.length) && 'hidden',
+            'z-[100]',
+            'p-0',
+            '!pointer-events-auto'
+          )}>
+          <ul {...getMenuProps()} className="p-0 max-h-[150] overflow-hidden">
             {isOpen &&
               dropdownItems.map((item, index) => (
                 <li
@@ -177,8 +185,8 @@ export function LabelSelector(props: Props) {
                 </li>
               ))}
           </ul>
-        </div>
-      </div>
+        </PopoverContent>
+      </Popover>
 
       {dropdownItems.length === 0 && (
         <div className="flex flex-col gap-2">
@@ -200,4 +208,6 @@ export function LabelSelector(props: Props) {
       )}
     </div>
   );
-}
+});
+
+LabelSelector.displayName = 'LabelSelector';

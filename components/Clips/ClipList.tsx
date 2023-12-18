@@ -9,8 +9,8 @@ export const ClipList = () => {
   return (
     <div className="flex gap-2 flex-wrap">
       <ClipDialog />
-      {clips.map((clipAtom) => (
-        <Clip key={`${clipAtom}`} clipAtom={clipAtom} />
+      {clips.map((clipId) => (
+        <Clip key={clipId} uuid={clipId} />
       ))}
     </div>
   );

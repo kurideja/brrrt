@@ -1,23 +1,28 @@
-import { atom } from 'jotai';
-import { nanoid } from 'nanoid';
+import { atomWithInitStorage } from '@/utils/jotai';
+import { atom, type PrimitiveAtom } from 'jotai';
+import { atomFamily } from 'jotai/utils';
 
-import { listAtomWithStorage, type Create } from '../state';
+import type { ILabel } from '../Labels/state';
 
-export const clipsAtom = listAtomWithStorage<IClip>('clips', [
-  {
-    uuid: nanoid(),
-    label: 'Psst...',
-    value: 'Something important is here',
-  },
-]);
+const fromStorage = typeof localStorage !== 'undefined' ? localStorage.getItem('clips') : null;
+const initialClips = fromStorage ? JSON.parse(fromStorage) : [];
+
+export const clipsAtom = atomWithInitStorage<ILabel['uuid'][]>('clips', initialClips);
 
 export interface IClip {
   label: string;
   value: string;
   uuid: string;
+  labels: ILabel['uuid'][];
 }
 
-export const createClipAtom = ({ label, value }: Create<IClip, 'label' | 'value'>) =>
-  atom({ label: label || value, value, uuid: nanoid() });
+export const clipAtomFamily = atomFamily<{ uuid: IClip['uuid'] }, PrimitiveAtom<IClip>>(
+  ({ label, value, uuid, labels }: IClip) => {
+    return atomWithInitStorage(`clip-${uuid}`, { label, value, uuid, labels });
+  },
+  (a, b) => a.uuid === b.uuid
+);
 
 export const isTransparentClipAtom = atom(false);
+
+export const showClipSettingsAtom = atom(false);

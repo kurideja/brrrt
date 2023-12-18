@@ -1,21 +1,21 @@
-import { useAtomValue, type PrimitiveAtom } from 'jotai';
+import { useAtomValue } from 'jotai';
 import { useCopyToClipboard } from 'usehooks-ts';
 
 import { Button } from '../ui/button';
 import { useToast } from '../ui/use-toast';
-import { isTransparentClipAtom, type IClip } from './state';
+import { clipAtomFamily, isTransparentClipAtom, type IClip } from './state';
 
 interface Props {
-  clipAtom: PrimitiveAtom<IClip>;
+  uuid: IClip['uuid'];
 }
 
 export const Clip = (props: Props) => {
   const { toast } = useToast();
-  const { clipAtom } = props;
+  const { uuid } = props;
   const isTransparencyMode = useAtomValue(isTransparentClipAtom);
   const [_, copy] = useCopyToClipboard();
 
-  const clip = useAtomValue(clipAtom);
+  const clip = useAtomValue(clipAtomFamily({ uuid }));
 
   const onClick = () => {
     copy(clip.value);

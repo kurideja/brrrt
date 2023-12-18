@@ -1,5 +1,5 @@
 import { Input } from '@/components/ui/input';
-import { useAtom } from 'jotai';
+import { Provider, useAtom } from 'jotai';
 import { useCallback, type ChangeEventHandler } from 'react';
 
 import { LabelSelector } from '../Labels/LabelSelector';
@@ -29,13 +29,15 @@ export const NoteToolbar = (props: Props) => {
   };
 
   return (
-    <div className="flex flex-col gap-2 bg-slate-100 p-4 rounded-b-md">
+    <div className="flex flex-col gap-2 bg-slate-100 p-4 rounded-b-md rounded-tr-md mb-2">
       <div className="flex flex-row gap-2 items-center">
         <Input value={note.title || ''} onChange={onTitleChange} placeholder={title} />
         <DeleteNote noteId={noteId} />
       </div>
       <div>
-        <LabelSelector onChange={handleLabelSelection} initialValue={note.labels} />
+        <Provider>
+          <LabelSelector onChange={handleLabelSelection} initialValue={note.labels} />
+        </Provider>
       </div>
     </div>
   );
