@@ -101,12 +101,11 @@ export const ClipDialog = (props: Props) => {
 
   const onLabelSelection = useCallback((labelIds: string[]) => {
     setLabelIds(labelIds);
-    console.log('labels', labelIds);
   }, []);
 
   const initialLabels = useMemo(() => {
-    return [];
-  }, []);
+    return clip ? clip.labels : [];
+  }, [clip]);
 
   return (
     <>
