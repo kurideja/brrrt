@@ -1,5 +1,5 @@
 import { Input } from '@/components/ui/input';
-import { Provider, useAtom } from 'jotai';
+import { useAtom } from 'jotai';
 import { useCallback, type ChangeEventHandler } from 'react';
 
 import { LabelSelector } from '../Labels/LabelSelector';
@@ -35,9 +35,7 @@ export const NoteToolbar = (props: Props) => {
         <DeleteNote noteId={noteId} />
       </div>
       <div>
-        <Provider>
-          <LabelSelector onChange={handleLabelSelection} initialValue={note.labels} />
-        </Provider>
+        <LabelSelector onChange={handleLabelSelection} initialValue={note.labels} />
       </div>
     </div>
   );

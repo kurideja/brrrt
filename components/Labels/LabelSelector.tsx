@@ -7,10 +7,10 @@ import { Label } from '@/components/ui/label';
 import { Popover, PopoverAnchor, PopoverContent } from '@/components/ui/popover';
 import { cx } from 'class-variance-authority';
 import { useCombobox, useMultipleSelection } from 'downshift';
-import { useAtom, useAtomValue } from 'jotai';
+import { createStore, useAtom, useAtomValue } from 'jotai';
 import { RESET } from 'jotai/utils';
 import { ArrowDown, X } from 'lucide-react';
-import { memo, useEffect } from 'react';
+import { memo, useEffect, useState } from 'react';
 
 import { formatContextUrl } from './formatContextUrl';
 import { LabelDialog } from './LabelDialog';
@@ -29,11 +29,12 @@ interface Props {
 
 export const LabelSelector = memo((props: Props) => {
   const { onChange, initialValue } = props;
-  const [inputValue, setInputValue] = useAtom(labelSelectorQueryAtom);
-  const [selectedLabelIds, setSelectedLabelIds] = useAtom(selectedLabelIdsAtom);
-  const selectedLabels = useAtomValue(selectedLabelsAtom);
-  const dropdownItems = useAtomValue(labelSelectorDropdownItemsAtom);
-  const labelSelectorEmptyStateType = useAtomValue(labelSelectorEmptyStateTypeAtom);
+  const [store] = useState(createStore());
+  const [inputValue, setInputValue] = useAtom(labelSelectorQueryAtom, { store });
+  const [selectedLabelIds, setSelectedLabelIds] = useAtom(selectedLabelIdsAtom, { store });
+  const selectedLabels = useAtomValue(selectedLabelsAtom, { store });
+  const dropdownItems = useAtomValue(labelSelectorDropdownItemsAtom, { store });
+  const labelSelectorEmptyStateType = useAtomValue(labelSelectorEmptyStateTypeAtom, { store });
 
   useEffect(() => {
     setSelectedLabelIds(initialValue);

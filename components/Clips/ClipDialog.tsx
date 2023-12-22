@@ -1,10 +1,10 @@
 import { Dialog, DialogContent, DialogTrigger } from '@/components/ui/dialog';
 import { Form } from '@/components/ui/form';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { Provider, useAtom } from 'jotai';
+import { useAtom } from 'jotai';
 import { Plus } from 'lucide-react';
 import { nanoid } from 'nanoid';
-import { useCallback, useMemo, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { z } from 'zod';
 
@@ -19,8 +19,7 @@ import {
   FormMessage,
 } from '../ui/form';
 import { Input } from '../ui/input';
-import { useToast } from '../ui/use-toast';
-import { clipAtomFamily, clipsAtom } from './state';
+import { clipAtomFamily, clipsAtom, type IClip } from './state';
 
 const formSchema = z.object({
   label: z.string(),
@@ -34,10 +33,15 @@ const formSchema = z.object({
 
 type FormValues = z.infer<typeof formSchema>;
 
-export const ClipDialog = () => {
+interface Props {
+  clip?: IClip;
+  children?: React.ReactElement;
+}
+
+export const ClipDialog = (props: Props) => {
+  const { children, clip } = props;
+  const [labelIds, setLabelIds] = useState<string[]>([]);
   const [clips, setClips] = useAtom(clipsAtom);
-  const { toast } = useToast();
-  const isToastShown = useRef(false);
   const [open, setOpen] = useState(false);
   const form = useForm<z.infer<typeof formSchema>>({
     resolver: zodResolver(formSchema),
@@ -54,10 +58,31 @@ export const ClipDialog = () => {
     reset,
   } = form;
 
+  useEffect(() => {
+    if (!clip) {
+      return;
+    }
+
+    form.reset();
+    form.setValue('label', clip.label);
+    form.setValue('value', clip.value);
+    form.setValue('labels', clip.labels);
+    setLabelIds(clip.labels);
+    return () => {
+      form.reset();
+      setLabelIds([]);
+    };
+  }, [clip, form]);
+
   const onSubmit = (data: FormValues) => {
-    const uuid = nanoid();
-    clipAtomFamily({ ...data, uuid, label: data.label || data.value });
-    setClips([...clips, uuid]);
+    if (clip) {
+      clipAtomFamily({ ...clip, ...data, labels: labelIds });
+    } else {
+      const uuid = nanoid();
+      clipAtomFamily({ ...data, label: data.label || data.value, labels: labelIds, uuid });
+      setClips([...clips, uuid]);
+    }
+
     setOpen(false);
     reset();
   };
@@ -75,6 +100,7 @@ export const ClipDialog = () => {
   };
 
   const onLabelSelection = useCallback((labelIds: string[]) => {
+    setLabelIds(labelIds);
     console.log('labels', labelIds);
   }, []);
 
@@ -87,12 +113,16 @@ export const ClipDialog = () => {
       <Dialog open={open} onOpenChange={onOpenChange}>
         <div>
           <DialogTrigger asChild>
-            <Button
-              variant="outline"
-              className="px-2 border-none outline-border outline-dashed"
-              onClick={onTriggerClick}>
-              <Plus />
-            </Button>
+            {children ? (
+              React.cloneElement(children, { onClick: onTriggerClick })
+            ) : (
+              <Button
+                variant="outline"
+                className="px-2 border-none outline-border outline-dashed"
+                onClick={onTriggerClick}>
+                <Plus />
+              </Button>
+            )}
           </DialogTrigger>
         </div>
         <DialogContent>
@@ -129,12 +159,10 @@ export const ClipDialog = () => {
                 )}
               />
 
-              <Provider>
-                <LabelSelector onChange={onLabelSelection} initialValue={initialLabels} />
-              </Provider>
+              <LabelSelector onChange={onLabelSelection} initialValue={initialLabels} />
 
               <Button type="submit" disabled={!isValid}>
-                Add clip
+                {clip ? 'Save clip' : 'Add clip'}
               </Button>
             </form>
           </Form>

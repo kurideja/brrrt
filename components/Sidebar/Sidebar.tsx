@@ -3,7 +3,7 @@ import { LabelsSidebar } from '../Labels/LabelsSidebar';
 
 export const Sidebar = () => {
   return (
-    <aside className="w-1/6">
+    <aside className="flex-grow-0 max-w-min">
       <Eject />
       <LabelsSidebar />
     </aside>
