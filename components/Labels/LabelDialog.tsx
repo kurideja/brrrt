@@ -22,7 +22,7 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { useAtom, useAtomValue } from 'jotai';
 import { Sidebar } from 'lucide-react';
 import { nanoid } from 'nanoid';
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useState, type MouseEventHandler } from 'react';
 import { useFieldArray, useForm } from 'react-hook-form';
 import { z } from 'zod';
 
@@ -134,6 +134,12 @@ export const LabelDialog = (props: Props) => {
     form.reset();
   };
 
+  const onSubmitClick: MouseEventHandler<HTMLButtonElement> = (e) => {
+    // Prevents submitting parent dialogs
+    e.preventDefault();
+    form.handleSubmit(onSubmit)(e);
+  };
+
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <div>
@@ -145,7 +151,7 @@ export const LabelDialog = (props: Props) => {
       </div>
       <DialogContent className="max-w-3xl">
         <Form {...form}>
-          <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-8">
+          <form className="space-y-8">
             <FormField
               control={form.control}
               name="title"
@@ -256,7 +262,7 @@ export const LabelDialog = (props: Props) => {
                   Close
                 </Button>
               </DialogClose>
-              <Button type="submit" disabled={!isValid}>
+              <Button type="submit" onClick={onSubmitClick} disabled={!isValid}>
                 Save
               </Button>
             </DialogFooter>

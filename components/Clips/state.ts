@@ -16,7 +16,10 @@ export interface IClip {
   labels: ILabel['uuid'][];
 }
 
-export const clipAtomFamily = atomFamily<{ uuid: IClip['uuid'] }, PrimitiveAtom<IClip>>(
+export const clipAtomFamily = atomFamily<
+  { uuid: IClip['uuid'] } & Partial<IClip>,
+  PrimitiveAtom<IClip>
+>(
   ({ label, value, uuid, labels }: IClip) => {
     return atomWithInitStorage(`clip-${uuid}`, { label, value, uuid, labels });
   },

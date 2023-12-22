@@ -56,7 +56,7 @@ export const ClipDialog = () => {
 
   const onSubmit = (data: FormValues) => {
     const uuid = nanoid();
-    clipAtomFamily({ ...data, uuid });
+    clipAtomFamily({ ...data, uuid, label: data.label || data.value });
     setClips([...clips, uuid]);
     setOpen(false);
     reset();
