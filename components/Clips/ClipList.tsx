@@ -1,17 +1,21 @@
-import { useAtom } from 'jotai';
+import { useAtomValue } from 'jotai';
 
 import { Clip } from './Clip';
 import { ClipDialog } from './ClipDialog';
-import { clipsAtom } from './state';
+import { filteredClipsAtom } from './state';
 
 export const ClipList = () => {
-  const [clips] = useAtom(clipsAtom);
+  const clips = useAtomValue(filteredClipsAtom);
+
   return (
     <div className="flex gap-2 flex-wrap">
       <ClipDialog />
-      {clips.map((clipId) => (
-        <Clip key={clipId} uuid={clipId} />
-      ))}
+
+      {clips.length > 0 ? (
+        clips.map((clipId) => <Clip key={clipId} uuid={clipId} />)
+      ) : (
+        <div className="text-3xl text-muted-foreground">No clips match the filter 🤸</div>
+      )}
     </div>
   );
 };

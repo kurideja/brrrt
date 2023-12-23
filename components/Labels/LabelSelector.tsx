@@ -178,9 +178,9 @@ export const LabelSelector = memo((props: Props) => {
                   key={`${item.title}${index}`}
                   {...getItemProps({ item, index })}>
                   <span>{item.title}</span>
-                  <span className="text-xs opacity-50">
+                  <span className="text-xs opacity-50 flex flex-col gap-1">
                     {item.context?.map((url) => (
-                      <span key={url.uuid}>{formatContextUrl(url)}</span>
+                      <span key={url.uuid}>{formatContextUrl(url, false)}</span>
                     ))}
                   </span>
                 </li>

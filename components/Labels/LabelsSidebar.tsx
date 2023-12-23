@@ -4,6 +4,7 @@ import { useAtom, useAtomValue } from 'jotai';
 import { Edit, Settings } from 'lucide-react';
 
 import { Button } from '../ui/button';
+import { DeleteLabel } from './DeleteLabel';
 import { LabelDialog } from './LabelDialog';
 import { globalLabelFilterAtom, showLabelsSettingsAtom, sortedLabelsAtom } from './state';
 
@@ -30,6 +31,8 @@ export const LabelsSidebar = () => {
     setShowLabelsSettings((prev) => !prev);
   };
 
+  const onDeleteLabel = () => {};
+
   return (
     <>
       <div className="flex justify-between items-center mb-2">
@@ -42,7 +45,7 @@ export const LabelsSidebar = () => {
       <LabelDialog />
 
       <div className="mt-2 mb-2 flex gap-2 items-center">
-        <h3 className="text-sm font-semibold tracking-tight">Filter by:</h3>
+        <h3 className="text-sm font-semibold tracking-tight flex-shrink-0">Filter by:</h3>
         <Badge variant="secondary">{globalLabelFilter.length}</Badge>
         {hasFilters && (
           <Button
@@ -61,17 +64,20 @@ export const LabelsSidebar = () => {
           {labels.map((label) => (
             <div key={label.uuid}>
               {showLabelsSettings ? (
-                <LabelDialog label={label}>
-                  <Badge
-                    className={cx(
-                      'cursor-pointer py-1.5',
-                      hasFilters && !globalLabelFilter.includes(label.uuid) && 'opacity-50'
-                    )}
-                    onClick={() => toggleLabelFilter(label.uuid)}>
-                    {label.title}
-                    <Edit size={16} className="ml-1" />
-                  </Badge>
-                </LabelDialog>
+                <div className="flex gap-2 items-center">
+                  <LabelDialog label={label}>
+                    <Badge
+                      className={cx(
+                        'cursor-pointer py-1.5',
+                        hasFilters && !globalLabelFilter.includes(label.uuid) && 'opacity-50'
+                      )}
+                      onClick={() => toggleLabelFilter(label.uuid)}>
+                      {label.title}
+                      <Edit size={16} className="ml-1" />
+                    </Badge>
+                  </LabelDialog>
+                  <DeleteLabel uuid={label.uuid} onConfirm={onDeleteLabel} />
+                </div>
               ) : (
                 <Badge
                   className={cx(

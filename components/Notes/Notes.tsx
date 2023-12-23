@@ -12,32 +12,34 @@ import { Note } from './Note';
 import { NoteTabTrigger } from './NoteTabTrigger';
 import { NoteToolbar } from './NoteToolbar';
 import {
+  addNoteAtom,
+  filteredNotesAtom,
   noteAtomFamily,
-  notesAtom,
   selectedNoteAtom,
   selectedNoteLabelsAtom,
   showNotesSettingsAtom,
 } from './state';
 
 export const Notes = () => {
-  const [notes, setNotes] = useAtom(notesAtom);
+  const [_, addNote] = useAtom(addNoteAtom);
+  const filteredNotes = useAtomValue(filteredNotesAtom);
   const [selectedNote, setSelectedNote] = useAtom(selectedNoteAtom);
   const selectedNoteLabels = useAtomValue(selectedNoteLabelsAtom);
   const [showSettings, setShowSettings] = useAtom(showNotesSettingsAtom);
 
-  const addNote = () => {
+  const onAddNote = () => {
     const uuid = nanoid();
     noteAtomFamily({ uuid });
-    setNotes((prev) => {
-      return [...prev, uuid];
-    });
+    addNote(uuid);
     setSelectedNote(uuid);
   };
 
   useEffect(() => {
     const onFocus = () => {
       // When user has multiple tabs, ensure that refreshing the window will preserve currently open note
-      setSelectedNote(selectedNote.uuid);
+      if (selectedNote) {
+        setSelectedNote(selectedNote.uuid);
+      }
     };
 
     window.addEventListener('focus', onFocus);
@@ -54,11 +56,15 @@ export const Notes = () => {
 
   const toggleSettings = () => setShowSettings((prev) => !prev);
 
+  if (!selectedNote) {
+    return <div className="ml-6 text-3xl text-muted-foreground">No notes match the filter 🤔</div>;
+  }
+
   return (
-    <Tabs defaultValue={`tab-${notes[0]}`} value={`tab-${selectedNote.uuid}`}>
+    <Tabs defaultValue={`tab-${filteredNotes[0]}`} value={`tab-${selectedNote.uuid}`}>
       <div className="flex justify-between">
         <TabsList className={cx(showSettings && 'rounded-b-none', !showSettings && 'mb-2')}>
-          {notes.map((note) => (
+          {filteredNotes.map((note) => (
             <TabsTrigger
               key={`trigger-note-${note}`}
               value={`tab-${note}`}
@@ -67,7 +73,7 @@ export const Notes = () => {
             </TabsTrigger>
           ))}
 
-          <Button variant="ghost" size="sm" onClick={addNote}>
+          <Button variant="ghost" size="sm" onClick={onAddNote}>
             <Plus />
           </Button>
         </TabsList>
@@ -79,7 +85,7 @@ export const Notes = () => {
         </Button>
       </div>
       {!showSettings && selectedNoteLabels.length > 0 && (
-        <div className="m-2 flex gap-1 flex-wrap">
+        <div className="m-2 mt-0 flex gap-1 flex-wrap">
           {selectedNoteLabels.map((label) => (
             <Badge key={label.uuid} variant="secondary">
               {label.title}
@@ -90,7 +96,7 @@ export const Notes = () => {
 
       {showSettings && <NoteToolbar noteId={selectedNote.uuid} />}
 
-      {notes.map((note) => {
+      {filteredNotes.map((note) => {
         return (
           <TabsContent key={`tab-content-${note}`} value={`tab-${note}`} className="mt-0 ">
             <Card>

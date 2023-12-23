@@ -1,7 +1,13 @@
-import { Dialog, DialogContent, DialogTrigger } from '@/components/ui/dialog';
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+} from '@/components/ui/dialog';
 import { Form } from '@/components/ui/form';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { useAtom } from 'jotai';
+import { useAtom, useAtomValue } from 'jotai';
 import { Plus } from 'lucide-react';
 import { nanoid } from 'nanoid';
 import React, { useCallback, useEffect, useState } from 'react';
@@ -10,6 +16,7 @@ import { z } from 'zod';
 
 import { LabelSelector } from '../Labels/LabelSelector';
 import { clipLabelsAtomFamily } from '../Labels/relations';
+import { globalLabelFilterAtom } from '../Labels/state';
 import { Button } from '../ui/button';
 import {
   FormControl,
@@ -44,8 +51,11 @@ export const ClipDialog = (props: Props) => {
   const [labelIds, setLabelIds] = useState<string[]>([]);
   const [clips, setClips] = useAtom(clipsAtom);
   const [uuid, setUuid] = useState(nanoid());
+  const filterLabels = useAtomValue(globalLabelFilterAtom);
   const [labels, setLabels] = useAtom(clipLabelsAtomFamily(clip ? clip.uuid : uuid));
   const [open, setOpen] = useState(false);
+  const isCreatingLabelInFilteredContext = !clip && filterLabels.length > 0;
+
   const form = useForm<z.infer<typeof formSchema>>({
     resolver: zodResolver(formSchema),
     defaultValues: {
@@ -55,6 +65,14 @@ export const ClipDialog = (props: Props) => {
     },
     mode: 'all',
   });
+
+  const initialLabels = isCreatingLabelInFilteredContext ? filterLabels : labels;
+
+  useEffect(() => {
+    if (isCreatingLabelInFilteredContext) {
+      setLabelIds(initialLabels);
+    }
+  }, [initialLabels, isCreatingLabelInFilteredContext]);
 
   const {
     formState: { isValid },
@@ -128,6 +146,9 @@ export const ClipDialog = (props: Props) => {
           </DialogTrigger>
         </div>
         <DialogContent>
+          <DialogHeader>
+            <DialogTitle>{clip ? 'Edit clip' : 'Create a new clip'}</DialogTitle>
+          </DialogHeader>
           <Form {...form}>
             <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-8">
               <FormField
@@ -161,7 +182,7 @@ export const ClipDialog = (props: Props) => {
                 )}
               />
 
-              <LabelSelector onChange={onLabelSelection} initialValue={labels} />
+              <LabelSelector onChange={onLabelSelection} initialValue={initialLabels} />
 
               <Button type="submit" disabled={!isValid}>
                 {clip ? 'Save clip' : 'Add clip'}

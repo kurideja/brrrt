@@ -2,12 +2,15 @@ import { atomWithInitStorage } from '@/utils/jotai';
 import { atom, type PrimitiveAtom } from 'jotai';
 import { atomFamily } from 'jotai/utils';
 
-import type { ILabel } from '../Labels/state';
+import { createFilteredAtom, labelClipsAtom } from '../Labels/relations';
+import { type ILabel } from '../Labels/state';
 
 const fromStorage = typeof localStorage !== 'undefined' ? localStorage.getItem('clips') : null;
 const initialClips = fromStorage ? JSON.parse(fromStorage) : [];
 
 export const clipsAtom = atomWithInitStorage<ILabel['uuid'][]>('clips', initialClips);
+
+export const filteredClipsAtom = createFilteredAtom(clipsAtom, labelClipsAtom);
 
 export interface IClip {
   label: string;

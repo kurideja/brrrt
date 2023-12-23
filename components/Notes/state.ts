@@ -3,8 +3,8 @@ import { atom } from 'jotai';
 import { atomFamily } from 'jotai/utils';
 import { nanoid } from 'nanoid';
 
-import { noteLabelsAtomFamily } from '../Labels/relations';
-import { labelAtomFamily, type ILabel } from '../Labels/state';
+import { createFilteredAtom, labelNotesAtom, noteLabelsAtomFamily } from '../Labels/relations';
+import { globalLabelFilterAtom, labelAtomFamily, type ILabel } from '../Labels/state';
 
 export interface INote {
   uuid: string;
@@ -39,14 +39,17 @@ const baseSelectedNoteIdAtom = atom<string | null>(
 
 export const selectedNoteAtom = atom(
   (get) => {
-    const candidates = [get(baseSelectedNoteIdAtom), get(notesAtom)[get(notesAtom).length - 1]];
+    const candidates = [
+      get(baseSelectedNoteIdAtom),
+      get(filteredNotesAtom)[get(filteredNotesAtom).length - 1],
+    ];
 
-    const uuid = get(notesAtom).find((id) => {
+    const uuid = get(filteredNotesAtom).find((id) => {
       return candidates.includes(id);
     });
 
     if (!uuid) {
-      throw new Error('[Notes]: list should have at least one item.');
+      return null;
     }
 
     return get(noteAtomFamily({ uuid }));
@@ -68,4 +71,18 @@ export const selectedNoteLabelsAtom = atom((get) => {
   const labelIds = get(noteLabelsAtomFamily(selectedNote.uuid));
 
   return labelIds.map((uuid) => get(labelAtomFamily({ uuid } as ILabel)));
+});
+
+export const filteredNotesAtom = createFilteredAtom(notesAtom, labelNotesAtom);
+
+export const addNoteAtom = atom(null, (get, set, update: INote['uuid']) => {
+  const filterLabels = get(globalLabelFilterAtom);
+
+  set(notesAtom, (prev) => [...prev, update]);
+
+  if (filterLabels.length > 0) {
+    // Assume user wants to have a new note for the filtered context
+    // This relation setting also makes the new note visible immediatelly after creation
+    set(noteLabelsAtomFamily(update), filterLabels);
+  }
 });

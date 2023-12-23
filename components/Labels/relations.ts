@@ -1,9 +1,9 @@
 import { atomWithInitStorage } from '@/utils/jotai';
-import { atom, type PrimitiveAtom } from 'jotai';
+import { atom, type Atom, type PrimitiveAtom } from 'jotai';
 import { atomFamily } from 'jotai/utils';
 
 import type { INote } from '../Notes/state';
-import type { ILabel } from './state';
+import { globalLabelFilterAtom, type ILabel } from './state';
 
 type LabelNoteTuple = [ILabel['uuid'], INote['uuid']];
 
@@ -33,4 +33,23 @@ function createRelationAtom(baseAtom: PrimitiveAtom<[ILabel['uuid'], string][]>)
       ),
     (a, b) => a === b
   );
+}
+
+export function createFilteredAtom(
+  baseAtom: Atom<string[]>,
+  relationAtom: Atom<[ILabel['uuid'], string][]>
+) {
+  return atom((get) => {
+    const allItems = get(baseAtom);
+    const filterLabels = get(globalLabelFilterAtom);
+    const labelItems = get(relationAtom);
+
+    if (filterLabels.length === 0) {
+      return allItems;
+    }
+
+    return labelItems
+      .filter(([labelId]) => filterLabels.includes(labelId))
+      .map(([_, itemId]) => itemId);
+  });
 }
