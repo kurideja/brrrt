@@ -6,6 +6,13 @@ export const globalStore = createStore();
 
 export const providerKeyAtom = atomWithStorage('provider-key', { key: nanoid() });
 
+export interface IAppConfig {
+  enableUrlDetection?: boolean;
+  context: 'side-panel' | 'new-tab' | 'web' | null;
+}
+
+export const appConfigAtom = atom<IAppConfig>({ context: null });
+
 export type Create<AtomType, CreatorFields extends keyof AtomType> = Pick<AtomType, CreatorFields>;
 
 export const listAtomWithStorage = <Value>(key: string, initialValue: Value[]) => {

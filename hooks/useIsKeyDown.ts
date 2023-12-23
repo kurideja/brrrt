@@ -10,7 +10,7 @@ export const useIsKeyDown = (expectedKey: KeyboardEvent['key']) => {
       }
     };
 
-    document.addEventListener('keydown', handleKeyDown);
+    window.addEventListener('keydown', handleKeyDown);
     return () => document.removeEventListener('keydown', handleKeyDown);
   }, [expectedKey]);
 
@@ -19,9 +19,9 @@ export const useIsKeyDown = (expectedKey: KeyboardEvent['key']) => {
       setIsDown(false);
     };
 
-    document.addEventListener('keyup', onKeyUp);
+    window.addEventListener('keyup', onKeyUp);
 
-    return () => document.removeEventListener('keyup', onKeyUp);
+    return () => window.removeEventListener('keyup', onKeyUp);
   }, []);
 
   return isDown;

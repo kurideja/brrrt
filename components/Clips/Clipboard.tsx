@@ -1,10 +1,11 @@
 import { useIsTransparencyMode } from '@/hooks/useIsTransparencyMode';
 import { cx } from 'class-variance-authority';
-import { useAtom } from 'jotai';
+import { useAtom, useAtomValue } from 'jotai';
 import { Settings } from 'lucide-react';
 import { useRef } from 'react';
 import { useHover } from 'usehooks-ts';
 
+import { appConfigAtom, globalStore } from '../state';
 import { Button } from '../ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '../ui/card';
 import { ClipList } from './ClipList';
@@ -14,6 +15,7 @@ export const Clipboard = () => {
   const hoverRef = useRef<HTMLDivElement>(null);
   const isHover = useHover(hoverRef);
   const [showSettings, setShowSettings] = useAtom(showClipSettingsAtom);
+  const appConfig = useAtomValue(appConfigAtom, { store: globalStore });
 
   useIsTransparencyMode(hoverRef, isTransparentClipAtom);
 
@@ -24,7 +26,7 @@ export const Clipboard = () => {
   return (
     <Card ref={hoverRef}>
       <CardHeader>
-        <CardTitle className="flex justify-between">
+        <CardTitle className="flex justify-between items-center">
           <span>Clipboard</span>
           <Button
             variant="ghost"
@@ -33,10 +35,10 @@ export const Clipboard = () => {
             <Settings />
           </Button>
         </CardTitle>
-        <CardDescription className="">
-          {isHover
-            ? '🔎 Press Shift for transparency mode 🔍'
-            : 'You know you are too lazy to type every time'}
+        <CardDescription className={cx(!isHover && 'opacity-0')}>
+          {appConfig.context === 'side-panel'
+            ? '🔎 Click side panel and hold shift for transparency mode 🔍'
+            : '🔎 Press Shift for transparency mode 🔍'}
         </CardDescription>
       </CardHeader>
       <CardContent className="flex flex-col gap-4">

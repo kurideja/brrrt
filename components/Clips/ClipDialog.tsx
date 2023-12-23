@@ -27,6 +27,7 @@ import {
   FormMessage,
 } from '../ui/form';
 import { Input } from '../ui/input';
+import { useToast } from '../ui/use-toast';
 import { clipAtomFamily, clipsAtom, type IClip } from './state';
 
 const formSchema = z.object({
@@ -54,6 +55,7 @@ export const ClipDialog = (props: Props) => {
   const filterLabels = useAtomValue(globalLabelFilterAtom);
   const [labels, setLabels] = useAtom(clipLabelsAtomFamily(clip ? clip.uuid : uuid));
   const [open, setOpen] = useState(false);
+  const { toast } = useToast();
   const isCreatingLabelInFilteredContext = !clip && filterLabels.length > 0;
 
   const form = useForm<z.infer<typeof formSchema>>({
@@ -107,6 +109,9 @@ export const ClipDialog = (props: Props) => {
       // Reset uuid for another new clip
       setUuid(nanoid());
     }
+    toast({
+      title: `Clip ${data.label || data.value} saved!`,
+    });
 
     setOpen(false);
     reset();

@@ -1,6 +1,7 @@
 import { Badge } from '@/components/ui/badge';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { cx } from 'class-variance-authority';
+import useEmblaCarousel, { type EmblaOptionsType } from 'embla-carousel-react';
 import { useAtom, useAtomValue } from 'jotai';
 import { Plus, Settings } from 'lucide-react';
 import { nanoid } from 'nanoid';
@@ -9,6 +10,7 @@ import { useCallback, useEffect } from 'react';
 import { Button } from '../ui/button';
 import { Card, CardContent } from '../ui/card';
 import { Note } from './Note';
+import style from './Notes.styles.module.css';
 import { NoteTabTrigger } from './NoteTabTrigger';
 import { NoteToolbar } from './NoteToolbar';
 import {
@@ -20,12 +22,15 @@ import {
   showNotesSettingsAtom,
 } from './state';
 
+const emblaOptions: EmblaOptionsType = { dragFree: true, containScroll: 'trimSnaps' };
+
 export const Notes = () => {
   const [_, addNote] = useAtom(addNoteAtom);
   const filteredNotes = useAtomValue(filteredNotesAtom);
   const [selectedNote, setSelectedNote] = useAtom(selectedNoteAtom);
   const selectedNoteLabels = useAtomValue(selectedNoteLabelsAtom);
   const [showSettings, setShowSettings] = useAtom(showNotesSettingsAtom);
+  const [emblaRef, emblaApi] = useEmblaCarousel(emblaOptions);
 
   const onAddNote = () => {
     const uuid = nanoid();
@@ -48,10 +53,11 @@ export const Notes = () => {
   });
 
   const onSelectTab = useCallback(
-    (note: string) => {
+    (note: string, index: number) => {
       setSelectedNote(note);
+      emblaApi?.scrollTo(Math.max(0, index - 1));
     },
-    [setSelectedNote]
+    [emblaApi, setSelectedNote]
   );
 
   const toggleSettings = () => setShowSettings((prev) => !prev);
@@ -62,30 +68,40 @@ export const Notes = () => {
 
   return (
     <Tabs defaultValue={`tab-${filteredNotes[0]}`} value={`tab-${selectedNote.uuid}`}>
-      <div className="flex justify-between">
-        <TabsList className={cx(showSettings && 'rounded-b-none', !showSettings && 'mb-2')}>
-          {filteredNotes.map((note) => (
-            <TabsTrigger
-              key={`trigger-note-${note}`}
-              value={`tab-${note}`}
-              onClick={() => onSelectTab(note)}>
-              <NoteTabTrigger noteId={note} />
-            </TabsTrigger>
-          ))}
+      <div className="flex justify-between max-w-[100vw]">
+        <TabsList
+          className={(cx(showSettings && 'rounded-b-none', !showSettings && 'mb-2'), style.embla)}>
+          <div className={style.emblaViewport} ref={emblaRef}>
+            <div className={style.emblaContainer}>
+              {filteredNotes.map((note, index) => (
+                <TabsTrigger
+                  className={style.emblaSlide}
+                  key={`note-slide-${note}`}
+                  value={`tab-${note}`}
+                  onClick={() => onSelectTab(note, index)}>
+                  <NoteTabTrigger noteId={note} />
+                </TabsTrigger>
+              ))}
+            </div>
+          </div>
 
-          <Button variant="ghost" size="sm" onClick={onAddNote}>
+          <Button variant="ghost" size="sm" onClick={onAddNote} className="flex-shrink-0">
             <Plus />
           </Button>
         </TabsList>
         <Button
           variant="ghost"
           onClick={toggleSettings}
-          className={cx(showSettings && 'bg-slate-100 rounded-b-none transition-all', 'px-2 mr-2')}>
+          className={cx(
+            showSettings && 'bg-slate-100 rounded-b-none transition-all',
+            'px-2 mr-2',
+            'flex-shrink-0'
+          )}>
           <Settings />
         </Button>
       </div>
       {!showSettings && selectedNoteLabels.length > 0 && (
-        <div className="m-2 mt-0 flex gap-1 flex-wrap">
+        <div className="m-2 flex gap-1 flex-wrap">
           {selectedNoteLabels.map((label) => (
             <Badge key={label.uuid} variant="secondary">
               {label.title}

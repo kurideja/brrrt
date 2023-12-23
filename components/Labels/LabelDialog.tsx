@@ -183,7 +183,7 @@ export const LabelDialog = (props: Props) => {
           <DialogTitle>{label ? 'Edit label' : 'Create a new label'}</DialogTitle>
         </DialogHeader>
         <Form {...form}>
-          <form className="space-y-8">
+          <form className="space-y-8 flex flex-col">
             <FormField
               control={form.control}
               name="title"
@@ -209,10 +209,12 @@ export const LabelDialog = (props: Props) => {
               {fields.length === 0 && (
                 <Alert>
                   <Sidebar className="h-4 w-4" />
-                  <AlertTitle>Contexts are detected only when using a sidebar extension</AlertTitle>
+                  <AlertTitle>
+                    Contexts are detected only when using a side panel extension
+                  </AlertTitle>
                   <AlertDescription className="space-y-4">
                     <div>
-                      With the <strong className="font-bold">Brrrt</strong> sidebar active, items
+                      With the <strong className="font-bold">Brrrt</strong> side panel active, items
                       labeled in relation to the current URL receive priority. This prioritization
                       is based on matching the URL&#39;s host, port, and pathname.
                     </div>
@@ -279,6 +281,7 @@ export const LabelDialog = (props: Props) => {
             <Button type="button" onClick={addContextUrl}>
               Add context URL
             </Button>
+
             <DialogFooter>
               <DialogClose asChild>
                 <Button type="button" variant="secondary">

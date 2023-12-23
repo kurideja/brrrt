@@ -1,0 +1,27 @@
+.embla {
+  --slide-spacing: 1rem;
+  flex-grow: 1;
+  overflow: hidden;
+}
+
+.emblaViewport {
+  overflow: hidden;
+}
+
+.emblaContainer {
+  backface-visibility: hidden;
+  display: flex;
+  touch-action: pan-y;
+  margin-left: calc(var(--slide-spacing) * -1);
+}
+
+.emblaSlide {
+  flex: 0 0 20%;
+  min-width: 0;
+  max-width: 100%;
+  padding-left: var(--slide-spacing);
+  position: relative;
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}

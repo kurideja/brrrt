@@ -1,45 +1,35 @@
-import { Notes } from '@/components/Notes/Notes';
-import { Sidebar } from '@/components/Sidebar/Sidebar';
 import { Provider, useAtom } from 'jotai';
+import { useEffect } from 'react';
 
-import { Clipboard } from './Clips/Clipboard';
-import { globalStore, providerKeyAtom } from './state';
+import { SidePanelLayout } from './Layouts/SidePanelLayout';
+import { TabLayout } from './Layouts/TabLayout';
+import { WebLayout } from './Layouts/WebLayout';
+import { appConfigAtom, globalStore, providerKeyAtom, type IAppConfig } from './state';
 import { TabUrlInterceptor } from './TabUrl/TabUrlInterceptor';
-import { Todos } from './Todos/Todos';
 import { Toaster } from './ui/toaster';
 
 interface Props {
-  config?: {
-    enableUrlDetection?: boolean;
-  };
+  config: IAppConfig;
 }
 
 export const Main = (props: Props) => {
+  const { config: { enableUrlDetection, context } = {} } = props;
   const [{ key }] = useAtom(providerKeyAtom, { store: globalStore });
+  const [_, setConfig] = useAtom(appConfigAtom, { store: globalStore });
+
+  useEffect(() => {
+    setConfig(props.config);
+  }, [props.config, setConfig]);
+
   return (
     <>
-      <div className="flex w-full gap-4 p-4 flex-col container">
-        <Provider key={key}>
-          {props?.config?.enableUrlDetection && <TabUrlInterceptor />}
-          <div className="flex w-full gap-4">
-            <Sidebar />
-            <main className="flex-1 flex flex-col gap-4">
-              <section>
-                <Clipboard />
-              </section>
-
-              <article>
-                <Notes />
-              </article>
-            </main>
-
-            <aside className="w-1/3">
-              <Todos />
-            </aside>
-          </div>
-        </Provider>
-        <Toaster />
-      </div>
+      <Provider key={key}>
+        {enableUrlDetection && <TabUrlInterceptor />}
+        {context === 'side-panel' && <SidePanelLayout />}
+        {context === 'new-tab' && <TabLayout />}
+        {context === 'web' && <WebLayout />}
+      </Provider>
+      <Toaster />
     </>
   );
 };
