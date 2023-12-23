@@ -74,3 +74,9 @@ export const sortedLabelsAtom = atom((get) => {
 });
 
 export const globalLabelFilterAtom = atomWithReset<string[]>([]);
+
+export const showLabelsSettingsAtom = atom(false);
+
+export const updateLabelAtom = atom(null, (_, set, update: ILabel) => {
+  set(labelAtomFamily(update), update);
+});

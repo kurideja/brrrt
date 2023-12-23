@@ -13,15 +13,14 @@ export interface IClip {
   label: string;
   value: string;
   uuid: string;
-  labels: ILabel['uuid'][];
 }
 
 export const clipAtomFamily = atomFamily<
   { uuid: IClip['uuid'] } & Partial<IClip>,
   PrimitiveAtom<IClip>
 >(
-  ({ label, value, uuid, labels }: IClip) => {
-    return atomWithInitStorage(`clip-${uuid}`, { label, value, uuid, labels });
+  ({ label, value, uuid }: IClip) => {
+    return atomWithInitStorage(`clip-${uuid}`, { label, value, uuid });
   },
   (a, b) => a.uuid === b.uuid
 );

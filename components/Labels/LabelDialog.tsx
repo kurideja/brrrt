@@ -5,6 +5,8 @@ import {
   DialogClose,
   DialogContent,
   DialogFooter,
+  DialogHeader,
+  DialogTitle,
   DialogTrigger,
 } from '@/components/ui/dialog';
 import {
@@ -22,24 +24,27 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { useAtom, useAtomValue } from 'jotai';
 import { Sidebar } from 'lucide-react';
 import { nanoid } from 'nanoid';
-import { useEffect, useMemo, useState, type MouseEventHandler } from 'react';
+import React, { useEffect, useMemo, useState, type MouseEventHandler } from 'react';
 import { useFieldArray, useForm } from 'react-hook-form';
 import { z } from 'zod';
 
 import { tabUrlAtom } from '../state';
 import { DeleteContextUrl } from './DeleteContextUrl';
 import { LabelContextUrlSuggestion } from './LabelContextUrlSuggestion';
-import { labelAtomFamily, labelIdsAtom, labelsAtom } from './state';
+import { labelAtomFamily, labelIdsAtom, labelsAtom, updateLabelAtom, type ILabel } from './state';
 
 interface Props {
+  label?: ILabel;
   title?: string;
   onCreated?: (labelId: string) => void;
+  children?: React.ReactElement;
 }
 
 export const LabelDialog = (props: Props) => {
-  const { title, onCreated } = props;
+  const { title, onCreated, children, label } = props;
   const tabUrl = useAtomValue(tabUrlAtom);
   const [_, setLabelIds] = useAtom(labelIdsAtom);
+  const [_val, updateLabel] = useAtom(updateLabelAtom);
   const labels = useAtomValue(labelsAtom);
   const { toast } = useToast();
   const [open, setOpen] = useState(false);
@@ -53,10 +58,15 @@ export const LabelDialog = (props: Props) => {
           })
           .min(1)
           .refine(
-            (title) =>
-              labels
+            (title) => {
+              if (label) {
+                return true;
+              }
+
+              return labels
                 .map(({ title }) => title?.toLocaleLowerCase())
-                .every((existingTitle) => existingTitle !== title),
+                .every((existingTitle) => existingTitle !== title);
+            },
             {
               message: 'Label with this title already exists.',
             }
@@ -70,7 +80,7 @@ export const LabelDialog = (props: Props) => {
           })
         ),
       }),
-    [labels]
+    [label, labels]
   );
 
   type FormValues = z.infer<typeof formSchema>;
@@ -80,10 +90,10 @@ export const LabelDialog = (props: Props) => {
       title: '',
       context: [],
     },
-    mode: 'all',
+    mode: 'onChange',
   });
 
-  const { fields, append, remove } = useFieldArray({
+  const { fields, append, remove, replace } = useFieldArray({
     control: form.control,
     name: 'context',
   });
@@ -95,16 +105,22 @@ export const LabelDialog = (props: Props) => {
 
   useEffect(() => {
     if (open) {
-      setValue('title', title ?? '');
+      setValue('title', title ?? label?.title ?? '');
     }
-  }, [open, setValue, title]);
+  }, [label?.title, open, setValue, title]);
 
   const onSubmit = (data: FormValues) => {
     const { title = '', context } = data;
     const uuid = nanoid();
-    labelAtomFamily({ uuid, title, context });
-    setLabelIds((prev) => [...prev, uuid]);
-    onCreated && onCreated(uuid);
+
+    if (label) {
+      updateLabel({ ...label, title, context });
+    } else {
+      labelAtomFamily({ uuid, title, context });
+      setLabelIds((prev) => [...prev, uuid]);
+      onCreated && onCreated(uuid);
+    }
+
     setOpen(false);
     toast({
       title: `Label ${title} saved!`,
@@ -129,9 +145,18 @@ export const LabelDialog = (props: Props) => {
 
   useEffect(() => setValue('title', title || ''), [setValue, title]);
 
+  useEffect(() => {
+    if (label && !open) {
+      form.reset(label);
+    }
+  }, [form, label, open, replace]);
+
   const onOpenChange = (isOpen: boolean) => {
     setOpen(isOpen);
-    form.reset();
+
+    if (!label) {
+      form.reset();
+    }
   };
 
   const onSubmitClick: MouseEventHandler<HTMLButtonElement> = (e) => {
@@ -144,12 +169,19 @@ export const LabelDialog = (props: Props) => {
     <Dialog open={open} onOpenChange={onOpenChange}>
       <div>
         <DialogTrigger asChild>
-          <Button variant="outline" onClick={() => setOpen(true)}>
-            Create new label {title ? <strong className="font-bold">&nbsp;{title}</strong> : ''}
-          </Button>
+          {children ? (
+            React.cloneElement(children, { onClick: () => setOpen(true) })
+          ) : (
+            <Button variant="outline" onClick={() => setOpen(true)}>
+              Create new label {title ? <strong className="font-bold">&nbsp;{title}</strong> : ''}
+            </Button>
+          )}
         </DialogTrigger>
       </div>
       <DialogContent className="max-w-3xl">
+        <DialogHeader>
+          <DialogTitle>{label ? 'Edit label' : 'Create a new label'}</DialogTitle>
+        </DialogHeader>
         <Form {...form}>
           <form className="space-y-8">
             <FormField
@@ -198,12 +230,7 @@ export const LabelDialog = (props: Props) => {
                         <FormItem className="md:space-y-0">
                           <FormLabel className="md:hidden">Host</FormLabel>
                           <FormControl>
-                            <Input
-                              placeholder="www.example.com"
-                              autoComplete="off"
-                              {...field}
-                              autoFocus
-                            />
+                            <Input placeholder="www.example.com" autoComplete="off" {...field} />
                           </FormControl>
                           <FormMessage />
                         </FormItem>
@@ -215,7 +242,7 @@ export const LabelDialog = (props: Props) => {
                         <FormItem className="md:space-y-0">
                           <FormLabel className="md:hidden">Port</FormLabel>
                           <FormControl>
-                            <Input placeholder="3000" autoComplete="off" {...field} autoFocus />
+                            <Input placeholder="3000" autoComplete="off" {...field} />
                           </FormControl>
                           <FormMessage />
                         </FormItem>
@@ -227,12 +254,7 @@ export const LabelDialog = (props: Props) => {
                         <FormItem className="md:space-y-0">
                           <FormLabel className="md:hidden">Pathname</FormLabel>
                           <FormControl>
-                            <Input
-                              placeholder="/example/"
-                              autoComplete="off"
-                              {...field}
-                              autoFocus
-                            />
+                            <Input placeholder="/example/" autoComplete="off" {...field} />
                           </FormControl>
                           <FormMessage />
                         </FormItem>
@@ -244,6 +266,7 @@ export const LabelDialog = (props: Props) => {
                         key={`delete-${field.id}`}
                         onConfirm={() => deleteContextUrl(index)}
                         url={form.getValues('context')[index]}
+                        isEditMode={Boolean(label)}
                       />
                     </div>
                   </div>

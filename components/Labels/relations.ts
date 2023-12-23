@@ -1,0 +1,36 @@
+import { atomWithInitStorage } from '@/utils/jotai';
+import { atom, type PrimitiveAtom } from 'jotai';
+import { atomFamily } from 'jotai/utils';
+
+import type { INote } from '../Notes/state';
+import type { ILabel } from './state';
+
+type LabelNoteTuple = [ILabel['uuid'], INote['uuid']];
+
+export const labelNotesAtom = atomWithInitStorage<LabelNoteTuple[]>('label-notes', []);
+export const labelClipsAtom = atomWithInitStorage<LabelNoteTuple[]>('label-clips', []);
+export const labelTodosAtom = atomWithInitStorage<LabelNoteTuple[]>('label-todos', []);
+
+export const noteLabelsAtomFamily = createRelationAtom(labelNotesAtom);
+export const clipLabelsAtomFamily = createRelationAtom(labelClipsAtom);
+export const todoLabelsAtomFamily = createRelationAtom(labelTodosAtom);
+
+function createRelationAtom(baseAtom: PrimitiveAtom<[ILabel['uuid'], string][]>) {
+  return atomFamily(
+    (noteId: string) =>
+      atom(
+        (get) => {
+          const mapping = get(baseAtom);
+          return mapping.filter(([_, id]) => id === noteId).map(([labelId]) => labelId);
+        },
+        (get, set, labelIds: ILabel['uuid'][]) => {
+          const newMapping = get(baseAtom).filter(([_, id]) => id !== noteId);
+          const newValues = labelIds.map(
+            (labelId) => [labelId, noteId] as [ILabel['uuid'], string]
+          );
+          set(baseAtom, [...newMapping, ...newValues]);
+        }
+      ),
+    (a, b) => a === b
+  );
+}

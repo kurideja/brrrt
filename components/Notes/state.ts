@@ -3,13 +3,13 @@ import { atom } from 'jotai';
 import { atomFamily } from 'jotai/utils';
 import { nanoid } from 'nanoid';
 
+import { noteLabelsAtomFamily } from '../Labels/relations';
 import { labelAtomFamily, type ILabel } from '../Labels/state';
 
-interface INote {
+export interface INote {
   uuid: string;
   html?: string;
   title?: string;
-  labels?: ILabel['uuid'][];
 }
 
 export const noteAtomFamily = atomFamily(
@@ -21,7 +21,6 @@ export const noteAtomFamily = atomFamily(
       uuid,
       html: initialNote,
       title: '',
-      labels: [] as ILabel['uuid'][],
     });
   },
   (a, b) => a.uuid === b.uuid
@@ -66,7 +65,7 @@ export const selectedNoteLabelsAtom = atom((get) => {
     return [];
   }
 
-  return selectedNote.labels.map((labelUuid) =>
-    get(labelAtomFamily({ uuid: labelUuid } as ILabel))
-  );
+  const labelIds = get(noteLabelsAtomFamily(selectedNote.uuid));
+
+  return labelIds.map((uuid) => get(labelAtomFamily({ uuid } as ILabel)));
 });

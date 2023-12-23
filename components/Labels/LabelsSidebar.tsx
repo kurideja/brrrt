@@ -1,13 +1,16 @@
 import { Badge } from '@/components/ui/badge';
 import { cx } from 'class-variance-authority';
 import { useAtom, useAtomValue } from 'jotai';
+import { Edit, Settings } from 'lucide-react';
 
 import { Button } from '../ui/button';
 import { LabelDialog } from './LabelDialog';
-import { globalLabelFilterAtom, sortedLabelsAtom } from './state';
+import { globalLabelFilterAtom, showLabelsSettingsAtom, sortedLabelsAtom } from './state';
 
 export const LabelsSidebar = () => {
   const [globalLabelFilter, setGlobalLabelFilter] = useAtom(globalLabelFilterAtom);
+  const [showLabelsSettings, setShowLabelsSettings] = useAtom(showLabelsSettingsAtom);
+
   const labels = useAtomValue(sortedLabelsAtom);
   const hasFilters = globalLabelFilter.length > 0;
 
@@ -23,9 +26,18 @@ export const LabelsSidebar = () => {
     setGlobalLabelFilter([]);
   };
 
+  const toggleSettings = () => {
+    setShowLabelsSettings((prev) => !prev);
+  };
+
   return (
     <>
-      <h2 className="mb-2 text-lg font-semibold tracking-tight">Labels</h2>
+      <div className="flex justify-between items-center mb-2">
+        <h2 className="text-lg font-semibold tracking-tight">Labels</h2>
+        <Button variant="ghost" className="px-2" onClick={toggleSettings}>
+          <Settings />
+        </Button>
+      </div>
 
       <LabelDialog />
 
@@ -48,14 +60,28 @@ export const LabelsSidebar = () => {
         <div className="flex flex-col gap-2">
           {labels.map((label) => (
             <div key={label.uuid}>
-              <Badge
-                className={cx(
-                  'cursor-pointer py-1.5',
-                  hasFilters && !globalLabelFilter.includes(label.uuid) && 'opacity-50'
-                )}
-                onClick={() => toggleLabelFilter(label.uuid)}>
-                {label.title}
-              </Badge>
+              {showLabelsSettings ? (
+                <LabelDialog label={label}>
+                  <Badge
+                    className={cx(
+                      'cursor-pointer py-1.5',
+                      hasFilters && !globalLabelFilter.includes(label.uuid) && 'opacity-50'
+                    )}
+                    onClick={() => toggleLabelFilter(label.uuid)}>
+                    {label.title}
+                    <Edit size={16} className="ml-1" />
+                  </Badge>
+                </LabelDialog>
+              ) : (
+                <Badge
+                  className={cx(
+                    'cursor-pointer py-1.5',
+                    hasFilters && !globalLabelFilter.includes(label.uuid) && 'opacity-50'
+                  )}
+                  onClick={() => toggleLabelFilter(label.uuid)}>
+                  {label.title}
+                </Badge>
+              )}
             </div>
           ))}
         </div>

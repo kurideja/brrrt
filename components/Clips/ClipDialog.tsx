@@ -4,11 +4,12 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { useAtom } from 'jotai';
 import { Plus } from 'lucide-react';
 import { nanoid } from 'nanoid';
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { z } from 'zod';
 
 import { LabelSelector } from '../Labels/LabelSelector';
+import { clipLabelsAtomFamily } from '../Labels/relations';
 import { Button } from '../ui/button';
 import {
   FormControl,
@@ -42,6 +43,8 @@ export const ClipDialog = (props: Props) => {
   const { children, clip } = props;
   const [labelIds, setLabelIds] = useState<string[]>([]);
   const [clips, setClips] = useAtom(clipsAtom);
+  const [uuid, setUuid] = useState(nanoid());
+  const [labels, setLabels] = useAtom(clipLabelsAtomFamily(clip ? clip.uuid : uuid));
   const [open, setOpen] = useState(false);
   const form = useForm<z.infer<typeof formSchema>>({
     resolver: zodResolver(formSchema),
@@ -66,21 +69,25 @@ export const ClipDialog = (props: Props) => {
     form.reset();
     form.setValue('label', clip.label);
     form.setValue('value', clip.value);
-    form.setValue('labels', clip.labels);
-    setLabelIds(clip.labels);
+    form.setValue('labels', labels);
+    setLabelIds(labels);
+
     return () => {
       form.reset();
       setLabelIds([]);
     };
-  }, [clip, form]);
+  }, [clip, form, labels]);
 
   const onSubmit = (data: FormValues) => {
     if (clip) {
-      clipAtomFamily({ ...clip, ...data, labels: labelIds });
+      clipAtomFamily({ ...clip, ...data });
+      setLabels(labelIds);
     } else {
-      const uuid = nanoid();
-      clipAtomFamily({ ...data, label: data.label || data.value, labels: labelIds, uuid });
+      clipAtomFamily({ ...data, label: data.label || data.value, uuid });
+      setLabels(labelIds);
       setClips([...clips, uuid]);
+      // Reset uuid for another new clip
+      setUuid(nanoid());
     }
 
     setOpen(false);
@@ -102,10 +109,6 @@ export const ClipDialog = (props: Props) => {
   const onLabelSelection = useCallback((labelIds: string[]) => {
     setLabelIds(labelIds);
   }, []);
-
-  const initialLabels = useMemo(() => {
-    return clip ? clip.labels : [];
-  }, [clip]);
 
   return (
     <>
@@ -158,7 +161,7 @@ export const ClipDialog = (props: Props) => {
                 )}
               />
 
-              <LabelSelector onChange={onLabelSelection} initialValue={initialLabels} />
+              <LabelSelector onChange={onLabelSelection} initialValue={labels} />
 
               <Button type="submit" disabled={!isValid}>
                 {clip ? 'Save clip' : 'Add clip'}
