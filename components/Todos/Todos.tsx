@@ -4,11 +4,12 @@ import { useRef } from 'react';
 
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '../ui/card';
 import { NewTodo } from './NewTodo';
-import { todoAtomFamily, todosAtom } from './state';
+import { deleteTodoAtom, todoAtomFamily, todosAtom } from './state';
 import { Todo } from './Todo';
 
 export const Todos = () => {
   const [todos, setTodos] = useAtom(todosAtom);
+  const [, deleteTodo] = useAtom(deleteTodoAtom);
   const hoverRef = useRef<HTMLDivElement>(null);
 
   const handleAddTodo = (value: string) => {
@@ -18,8 +19,7 @@ export const Todos = () => {
   };
 
   const handleRemoveTodo = (uuid: string) => {
-    setTodos((prev) => prev.filter((prevId) => prevId !== uuid));
-    todoAtomFamily.remove({ uuid });
+    deleteTodo(uuid);
   };
 
   return (

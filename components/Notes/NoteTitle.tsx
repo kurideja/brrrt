@@ -4,7 +4,7 @@ interface Props {
   noteId: string;
 }
 
-export const NoteTabTrigger = (props: Props) => {
+export const NoteTitle = (props: Props) => {
   const { noteId } = props;
   const title = useNoteTitle(noteId);
 

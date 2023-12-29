@@ -1,6 +1,6 @@
 import { atomWithInitStorage } from '@/utils/jotai';
 import { atom } from 'jotai';
-import { atomFamily } from 'jotai/utils';
+import { atomFamily, atomWithReset, RESET } from 'jotai/utils';
 import { nanoid } from 'nanoid';
 
 import { createFilteredAtom, labelNotesAtom, noteLabelsAtomFamily } from '../Labels/relations';
@@ -33,7 +33,7 @@ export const showNotesSettingsAtom = atom(false);
 
 export const notesAtom = atomWithInitStorage<string[]>('notes', initialNotes);
 
-const baseSelectedNoteIdAtom = atom<string | null>(
+const baseSelectedNoteIdAtom = atomWithReset<string | null>(
   typeof localStorage !== 'undefined' ? localStorage.getItem('selected-note') : null
 );
 
@@ -54,10 +54,17 @@ export const selectedNoteAtom = atom(
 
     return get(noteAtomFamily({ uuid }));
   },
-  (_, set, uuid: string) => {
-    set(baseSelectedNoteIdAtom, uuid);
-    // Simple implementation in order to preserve last selected note when a new tab is opened
-    localStorage.setItem('selected-note', uuid);
+  (_, set, uuid: string | null) => {
+    if (uuid === null) {
+      localStorage.removeItem('selected-note');
+      set(baseSelectedNoteIdAtom, RESET);
+    } else {
+      // Simple implementation in order to preserve last selected note when a new tab is opened
+      // atomWithStorage doesn't fit this case because it would automatically sync selected note
+      // between tabs while user may want to keep multiple notes open in different tabs
+      localStorage.setItem('selected-note', uuid);
+      set(baseSelectedNoteIdAtom, uuid);
+    }
   }
 );
 
@@ -75,6 +82,17 @@ export const selectedNoteLabelsAtom = atom((get) => {
 
 export const filteredNotesAtom = createFilteredAtom(notesAtom, labelNotesAtom);
 
+export const comboboxNotesAtom = atom((get) => {
+  const allNotes = get(notesAtom);
+
+  return get(filteredNotesAtom)
+    .map((uuid) => get(noteAtomFamily({ uuid })))
+    .map((note) => {
+      const title = note.title || `Note #${allNotes.indexOf(note.uuid) + 1}`;
+      return { ...note, title };
+    });
+});
+
 export const addNoteAtom = atom(null, (get, set, update: INote['uuid']) => {
   const filterLabels = get(globalLabelFilterAtom);
 
@@ -85,4 +103,20 @@ export const addNoteAtom = atom(null, (get, set, update: INote['uuid']) => {
     // This relation setting also makes the new note visible immediatelly after creation
     set(noteLabelsAtomFamily(update), filterLabels);
   }
+});
+
+export const deleteNoteAtom = atom(null, (get, set, update: INote['uuid']) => {
+  set(notesAtom, (prev) => {
+    if (prev.length === 1) {
+      const newUuid = nanoid();
+      noteAtomFamily({ uuid: newUuid });
+      return [newUuid];
+    }
+
+    return prev.filter((uuid) => uuid !== update);
+  });
+
+  set(noteAtomFamily({ uuid: update }), RESET);
+  set(noteLabelsAtomFamily(update), []);
+  noteAtomFamily.remove({ uuid: update });
 });

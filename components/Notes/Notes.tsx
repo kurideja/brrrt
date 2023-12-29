@@ -7,11 +7,13 @@ import { Plus, Settings } from 'lucide-react';
 import { nanoid } from 'nanoid';
 import { useCallback, useEffect } from 'react';
 
+import { NextButton, PrevButton, usePrevNextButtons } from '../Embla/EmblaArrowButtons';
 import { Button } from '../ui/button';
 import { Card, CardContent } from '../ui/card';
 import { Note } from './Note';
 import style from './Notes.styles.module.css';
-import { NoteTabTrigger } from './NoteTabTrigger';
+import { NotesCombobox } from './NotesCombobox';
+import { NoteTitle } from './NoteTitle';
 import { NoteToolbar } from './NoteToolbar';
 import {
   addNoteAtom,
@@ -31,6 +33,40 @@ export const Notes = () => {
   const selectedNoteLabels = useAtomValue(selectedNoteLabelsAtom);
   const [showSettings, setShowSettings] = useAtom(showNotesSettingsAtom);
   const [emblaRef, emblaApi] = useEmblaCarousel(emblaOptions);
+
+  const { prevBtnDisabled, nextBtnDisabled, onPrevButtonClick, onNextButtonClick } =
+    usePrevNextButtons(emblaApi);
+
+  const scrollToTab = useCallback(
+    (noteId: string) => {
+      if (!emblaApi) {
+        return;
+      }
+
+      requestAnimationFrame(() => {
+        const index = filteredNotes.indexOf(noteId);
+        const { slideRegistry } = emblaApi.internalEngine();
+        const snapIndexThatSlideBelongsTo = slideRegistry.findIndex((group) =>
+          group.includes(index)
+        );
+
+        if (typeof snapIndexThatSlideBelongsTo !== 'undefined') {
+          emblaApi.scrollTo(snapIndexThatSlideBelongsTo);
+        }
+      });
+    },
+    [emblaApi, filteredNotes]
+  );
+
+  useEffect(() => {
+    if (!selectedNote) {
+      return;
+    }
+
+    const { uuid } = selectedNote;
+
+    scrollToTab(uuid);
+  }, [filteredNotes, scrollToTab, selectedNote]);
 
   const onAddNote = () => {
     const uuid = nanoid();
@@ -52,54 +88,54 @@ export const Notes = () => {
     return () => window.removeEventListener('focus', onFocus);
   });
 
-  const onSelectTab = useCallback(
-    (note: string, index: number) => {
-      setSelectedNote(note);
-      emblaApi?.scrollTo(Math.max(0, index - 1));
-    },
-    [emblaApi, setSelectedNote]
-  );
-
   const toggleSettings = () => setShowSettings((prev) => !prev);
 
   if (!selectedNote) {
-    return <div className="ml-6 text-3xl text-muted-foreground">No notes match the filter 🤔</div>;
+    return <div className="ml-6 text-xl text-muted-foreground">No notes match the filter 🤔</div>;
   }
 
   return (
     <Tabs defaultValue={`tab-${filteredNotes[0]}`} value={`tab-${selectedNote.uuid}`}>
-      <div className="flex justify-between max-w-[100vw]">
-        <TabsList
-          className={(cx(showSettings && 'rounded-b-none', !showSettings && 'mb-2'), style.embla)}>
+      <div className="flex gap-2 items-center">
+        <TabsList className={cx(showSettings && 'rounded-b-none', style.embla, 'hidden md:flex')}>
+          <PrevButton onClick={onPrevButtonClick} disabled={prevBtnDisabled} />
+
           <div className={style.emblaViewport} ref={emblaRef}>
             <div className={style.emblaContainer}>
-              {filteredNotes.map((note, index) => (
+              {filteredNotes.map((note) => (
                 <TabsTrigger
                   className={style.emblaSlide}
                   key={`note-slide-${note}`}
                   value={`tab-${note}`}
-                  onClick={() => onSelectTab(note, index)}>
-                  <NoteTabTrigger noteId={note} />
+                  onClick={() => setSelectedNote(note)}>
+                  <NoteTitle noteId={note} />
                 </TabsTrigger>
               ))}
             </div>
           </div>
 
+          <NextButton onClick={onNextButtonClick} disabled={nextBtnDisabled} />
+
           <Button variant="ghost" size="sm" onClick={onAddNote} className="flex-shrink-0">
             <Plus />
           </Button>
         </TabsList>
+
+        <NotesCombobox />
+
         <Button
           variant="ghost"
           onClick={toggleSettings}
           className={cx(
             showSettings && 'bg-slate-100 rounded-b-none transition-all',
-            'px-2 mr-2',
-            'flex-shrink-0'
+            'px-2',
+            'flex-shrink-0',
+            'flex-grow-0'
           )}>
-          <Settings />
+          <Settings className={cx(showSettings && '-rotate-90', 'transition-transform')} />
         </Button>
       </div>
+
       {!showSettings && selectedNoteLabels.length > 0 && (
         <div className="m-2 flex gap-1 flex-wrap">
           {selectedNoteLabels.map((label) => (
@@ -114,7 +150,7 @@ export const Notes = () => {
 
       {filteredNotes.map((note) => {
         return (
-          <TabsContent key={`tab-content-${note}`} value={`tab-${note}`} className="mt-0 ">
+          <TabsContent key={`tab-content-${note}`} value={`tab-${note}`}>
             <Card>
               <CardContent className="p-0">
                 <Note uuid={note} />

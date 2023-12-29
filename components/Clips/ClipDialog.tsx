@@ -28,6 +28,7 @@ import {
 } from '../ui/form';
 import { Input } from '../ui/input';
 import { useToast } from '../ui/use-toast';
+import { DeleteClip } from './DeleteClip';
 import { clipAtomFamily, clipsAtom, type IClip } from './state';
 
 const formSchema = z.object({
@@ -42,13 +43,13 @@ const formSchema = z.object({
 
 type FormValues = z.infer<typeof formSchema>;
 
-interface Props {
-  clip?: IClip;
-  children?: React.ReactElement;
-}
+type Props = { children?: React.ReactElement } & (
+  | { clip: IClip; onDelete: () => void }
+  | { clip: never; onDelete: never }
+);
 
 export const ClipDialog = (props: Props) => {
-  const { children, clip } = props;
+  const { children, clip, onDelete } = props;
   const [labelIds, setLabelIds] = useState<string[]>([]);
   const [clips, setClips] = useAtom(clipsAtom);
   const [uuid, setUuid] = useState(nanoid());
@@ -78,7 +79,6 @@ export const ClipDialog = (props: Props) => {
 
   const {
     formState: { isValid },
-    reset,
   } = form;
 
   useEffect(() => {
@@ -86,10 +86,7 @@ export const ClipDialog = (props: Props) => {
       return;
     }
 
-    form.reset();
-    form.setValue('label', clip.label);
-    form.setValue('value', clip.value);
-    form.setValue('labels', labels);
+    form.reset({ ...clip, labels });
     setLabelIds(labels);
 
     return () => {
@@ -114,11 +111,11 @@ export const ClipDialog = (props: Props) => {
     });
 
     setOpen(false);
-    reset();
+    form.reset();
   };
 
   const onOpenChange = () => {
-    reset();
+    form.reset();
     setOpen(false);
   };
 
@@ -132,6 +129,12 @@ export const ClipDialog = (props: Props) => {
   const onLabelSelection = useCallback((labelIds: string[]) => {
     setLabelIds(labelIds);
   }, []);
+
+  const handleDeleteClip = () => {
+    setOpen(false);
+    form.reset();
+    clip && onDelete();
+  };
 
   return (
     <>
@@ -186,12 +189,15 @@ export const ClipDialog = (props: Props) => {
                   </FormItem>
                 )}
               />
-
               <LabelSelector onChange={onLabelSelection} initialValue={initialLabels} />
 
-              <Button type="submit" disabled={!isValid}>
-                {clip ? 'Save clip' : 'Add clip'}
-              </Button>
+              <div className="flex justify-between space-x-2">
+                <Button type="submit" disabled={!isValid}>
+                  {clip ? 'Save clip' : 'Save'}
+                </Button>
+
+                {clip && <DeleteClip uuid={uuid} onConfirm={handleDeleteClip}></DeleteClip>}
+              </div>
             </form>
           </Form>
         </DialogContent>

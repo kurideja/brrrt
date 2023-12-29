@@ -1,14 +1,13 @@
 import { atomWithInitStorage } from '@/utils/jotai';
-import { atom, type PrimitiveAtom } from 'jotai';
-import { atomFamily } from 'jotai/utils';
+import { atom } from 'jotai';
+import { atomFamily, RESET } from 'jotai/utils';
 
-import { createFilteredAtom, labelClipsAtom } from '../Labels/relations';
-import { type ILabel } from '../Labels/state';
+import { clipLabelsAtomFamily, createFilteredAtom, labelClipsAtom } from '../Labels/relations';
 
 const fromStorage = typeof localStorage !== 'undefined' ? localStorage.getItem('clips') : null;
 const initialClips = fromStorage ? JSON.parse(fromStorage) : [];
 
-export const clipsAtom = atomWithInitStorage<ILabel['uuid'][]>('clips', initialClips);
+export const clipsAtom = atomWithInitStorage<IClip['uuid'][]>('clips', initialClips);
 
 export const filteredClipsAtom = createFilteredAtom(clipsAtom, labelClipsAtom);
 
@@ -18,10 +17,7 @@ export interface IClip {
   uuid: string;
 }
 
-export const clipAtomFamily = atomFamily<
-  { uuid: IClip['uuid'] } & Partial<IClip>,
-  PrimitiveAtom<IClip>
->(
+export const clipAtomFamily = atomFamily(
   ({ label, value, uuid }: IClip) => {
     return atomWithInitStorage(`clip-${uuid}`, { label, value, uuid });
   },
@@ -31,3 +27,10 @@ export const clipAtomFamily = atomFamily<
 export const isTransparentClipAtom = atom(false);
 
 export const showClipSettingsAtom = atom(false);
+
+export const deleteClipAtom = atom(null, (_, set, update: IClip['uuid']) => {
+  set(clipsAtom, (prev) => prev.filter((prevId) => prevId !== update));
+  set(clipLabelsAtomFamily(update), []);
+  set(clipAtomFamily({ uuid: update } as IClip), RESET);
+  clipAtomFamily.remove({ uuid: update } as IClip);
+});

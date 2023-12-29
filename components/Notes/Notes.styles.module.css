@@ -1,11 +1,12 @@
 .embla {
   --slide-spacing: 1rem;
-  flex-grow: 1;
   overflow: hidden;
+  width: 100%;
 }
 
 .emblaViewport {
   overflow: hidden;
+  @apply px-4 flex-grow;
 }
 
 .emblaContainer {
@@ -16,7 +17,7 @@
 }
 
 .emblaSlide {
-  flex: 0 0 20%;
+  flex: 0 0 auto;
   min-width: 0;
   max-width: 100%;
   padding-left: var(--slide-spacing);

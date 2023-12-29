@@ -30,18 +30,20 @@ import { z } from 'zod';
 
 import { tabUrlAtom } from '../state';
 import { DeleteContextUrl } from './DeleteContextUrl';
+import { DeleteLabel } from './DeleteLabel';
 import { LabelContextUrlSuggestion } from './LabelContextUrlSuggestion';
 import { labelAtomFamily, labelIdsAtom, labelsAtom, updateLabelAtom, type ILabel } from './state';
 
-interface Props {
-  label?: ILabel;
-  title?: string;
-  onCreated?: (labelId: string) => void;
+type Props = {
   children?: React.ReactElement;
-}
+  title?: string;
+} & (
+  | { label: ILabel; onDelete: () => void; onCreated?: never }
+  | { label?: undefined; onCreated?: (labelId: ILabel['uuid']) => void; onDelete?: never }
+);
 
 export const LabelDialog = (props: Props) => {
-  const { title, onCreated, children, label } = props;
+  const { title, onCreated, onDelete, children, label } = props;
   const tabUrl = useAtomValue(tabUrlAtom);
   const [_, setLabelIds] = useAtom(labelIdsAtom);
   const [_val, updateLabel] = useAtom(updateLabelAtom);
@@ -102,12 +104,6 @@ export const LabelDialog = (props: Props) => {
     formState: { isValid },
     setValue,
   } = form;
-
-  useEffect(() => {
-    if (open) {
-      setValue('title', title ?? label?.title ?? '');
-    }
-  }, [label?.title, open, setValue, title]);
 
   const onSubmit = (data: FormValues) => {
     const { title = '', context } = data;
@@ -291,6 +287,8 @@ export const LabelDialog = (props: Props) => {
               <Button type="submit" onClick={onSubmitClick} disabled={!isValid}>
                 Save
               </Button>
+
+              {label && <DeleteLabel uuid={label.uuid} onConfirm={onDelete} />}
             </DialogFooter>
           </form>
         </Form>

@@ -10,7 +10,6 @@ import {
   AlertDialogTrigger,
 } from '@/components/ui/alert-dialog';
 import { useAtomValue } from 'jotai';
-import { Trash } from 'lucide-react';
 
 import { Button } from '../ui/button';
 import { labelClipsAtom, labelNotesAtom, labelTodosAtom } from './relations';
@@ -31,9 +30,7 @@ export const DeleteLabel = (props: Props) => {
   return (
     <AlertDialog>
       <AlertDialogTrigger asChild>
-        <Button variant="ghost" className="h-7 px-1">
-          <Trash size={16} />
-        </Button>
+        <Button variant="destructive">Delete clip</Button>
       </AlertDialogTrigger>
       <AlertDialogContent>
         <AlertDialogHeader>

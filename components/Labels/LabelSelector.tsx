@@ -121,30 +121,32 @@ export const LabelSelector = memo((props: Props) => {
 
   return (
     <div className="flex flex-col gap-2">
-      <Label>Labels</Label>
-      <div className="flex flex-row flex-wrap gap-1">
-        {selectedLabels.map(function renderSelectedItem(selectedItemForRender, index) {
-          return (
-            <Badge
-              key={`selected-item-${index}`}
-              {...getSelectedItemProps({
-                selectedItem: selectedItemForRender.uuid,
-                index,
-              })}>
-              {selectedItemForRender.title}
-              <span
-                role="button"
-                className="cursor-pointer"
-                onClick={(e) => {
-                  e.stopPropagation();
-                  removeSelectedItem(selectedItemForRender.uuid);
-                }}>
-                <X size="15" />
-              </span>
-            </Badge>
-          );
-        })}
-      </div>
+      <Label htmlFor={getInputProps().id}>Labels</Label>
+      {selectedLabels.length > 0 && (
+        <div className="flex flex-row flex-wrap gap-1">
+          {selectedLabels.map(function renderSelectedItem(selectedItemForRender, index) {
+            return (
+              <Badge
+                key={`selected-item-${index}`}
+                {...getSelectedItemProps({
+                  selectedItem: selectedItemForRender.uuid,
+                  index,
+                })}>
+                {selectedItemForRender.title}
+                <span
+                  role="button"
+                  className="cursor-pointer"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    removeSelectedItem(selectedItemForRender.uuid);
+                  }}>
+                  <X size="15" />
+                </span>
+              </Badge>
+            );
+          })}
+        </div>
+      )}
 
       <Popover open={true}>
         <PopoverAnchor>

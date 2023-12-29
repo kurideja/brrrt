@@ -31,8 +31,8 @@ export const Clipboard = () => {
           <Button
             variant="ghost"
             onClick={toggleSettings}
-            className={cx(showSettings && 'bg-slate-100 transition-all', '-mr-4', 'px-2')}>
-            <Settings />
+            className={cx(showSettings && 'bg-slate-100', '-mr-4 px-2')}>
+            <Settings className={cx(showSettings && '-rotate-90', 'transition-transform')} />
           </Button>
         </CardTitle>
         <CardDescription className={cx(!isHover && 'opacity-0')}>

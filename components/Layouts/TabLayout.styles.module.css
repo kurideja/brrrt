@@ -1,0 +1,4 @@
+.tabLayout {
+  @apply grid gap-4 p-4;
+  grid-template-columns: min-content minmax(400px, 2fr) minmax(300px, 1fr);
+}

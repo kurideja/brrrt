@@ -17,16 +17,16 @@ export const todoLabelsAtomFamily = createRelationAtom(labelTodosAtom);
 
 function createRelationAtom(baseAtom: PrimitiveAtom<[ILabel['uuid'], string][]>) {
   return atomFamily(
-    (noteId: string) =>
+    (itemId: string) =>
       atom(
         (get) => {
           const mapping = get(baseAtom);
-          return mapping.filter(([_, id]) => id === noteId).map(([labelId]) => labelId);
+          return mapping.filter(([_, id]) => id === itemId).map(([labelId]) => labelId);
         },
         (get, set, labelIds: ILabel['uuid'][]) => {
-          const newMapping = get(baseAtom).filter(([_, id]) => id !== noteId);
+          const newMapping = get(baseAtom).filter(([_, id]) => id !== itemId);
           const newValues = labelIds.map(
-            (labelId) => [labelId, noteId] as [ILabel['uuid'], string]
+            (labelId) => [labelId, itemId] as [ILabel['uuid'], string]
           );
           set(baseAtom, [...newMapping, ...newValues]);
         }

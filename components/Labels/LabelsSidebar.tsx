@@ -4,18 +4,24 @@ import { useAtom, useAtomValue } from 'jotai';
 import { Edit, Settings } from 'lucide-react';
 
 import { Button } from '../ui/button';
-import { DeleteLabel } from './DeleteLabel';
 import { LabelDialog } from './LabelDialog';
-import { globalLabelFilterAtom, showLabelsSettingsAtom, sortedLabelsAtom } from './state';
+import {
+  deleteLabelAtom,
+  globalLabelFilterAtom,
+  showLabelsSettingsAtom,
+  sortedLabelsAtom,
+  type ILabel,
+} from './state';
 
 export const LabelsSidebar = () => {
   const [globalLabelFilter, setGlobalLabelFilter] = useAtom(globalLabelFilterAtom);
-  const [showLabelsSettings, setShowLabelsSettings] = useAtom(showLabelsSettingsAtom);
+  const [, deleteLabel] = useAtom(deleteLabelAtom);
+  const [showSettings, setShowSettings] = useAtom(showLabelsSettingsAtom);
 
   const labels = useAtomValue(sortedLabelsAtom);
   const hasFilters = globalLabelFilter.length > 0;
 
-  const toggleLabelFilter = (id: string) => {
+  const toggleLabelFilter = (id: ILabel['uuid']) => {
     if (globalLabelFilter.includes(id)) {
       setGlobalLabelFilter((prev) => prev.filter((x) => x !== id));
     } else {
@@ -28,17 +34,22 @@ export const LabelsSidebar = () => {
   };
 
   const toggleSettings = () => {
-    setShowLabelsSettings((prev) => !prev);
+    setShowSettings((prev) => !prev);
   };
 
-  const onDeleteLabel = () => {};
+  const onDeleteLabel = (id: ILabel['uuid']) => {
+    deleteLabel(id);
+  };
 
   return (
     <>
       <div className="flex justify-between items-center mb-2">
         <h2 className="text-lg font-semibold tracking-tight">Labels</h2>
-        <Button variant="ghost" className="px-2" onClick={toggleSettings}>
-          <Settings />
+        <Button
+          variant="ghost"
+          onClick={toggleSettings}
+          className={cx(showSettings && 'bg-slate-100', 'px-2')}>
+          <Settings className={cx(showSettings && '-rotate-90', 'transition-transform')} />
         </Button>
       </div>
 
@@ -63,9 +74,9 @@ export const LabelsSidebar = () => {
         <div className="flex flex-col gap-2">
           {labels.map((label) => (
             <div key={label.uuid}>
-              {showLabelsSettings ? (
+              {showSettings ? (
                 <div className="flex gap-2 items-center">
-                  <LabelDialog label={label}>
+                  <LabelDialog label={label} onDelete={() => deleteLabel(label.uuid)}>
                     <Badge
                       className={cx(
                         'cursor-pointer py-1.5',
@@ -76,7 +87,6 @@ export const LabelsSidebar = () => {
                       <Edit size={16} className="ml-1" />
                     </Badge>
                   </LabelDialog>
-                  <DeleteLabel uuid={label.uuid} onConfirm={onDeleteLabel} />
                 </div>
               ) : (
                 <Badge

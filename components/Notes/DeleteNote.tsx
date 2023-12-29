@@ -11,9 +11,8 @@ import {
 } from '@/components/ui/alert-dialog';
 import { Button } from '@/components/ui/button';
 import { useAtom } from 'jotai';
-import { nanoid } from 'nanoid';
 
-import { noteAtomFamily, notesAtom } from './state';
+import { deleteNoteAtom } from './state';
 import { useNoteTitle } from './useNoteTitle';
 
 interface Props {
@@ -23,24 +22,16 @@ interface Props {
 export const DeleteNote = (props: Props) => {
   const { noteId } = props;
   const title = useNoteTitle(noteId);
-  const [_, setNotes] = useAtom(notesAtom);
+  const [, deleteNote] = useAtom(deleteNoteAtom);
 
-  const deleteNote = () => {
-    setNotes((prev) => {
-      if (prev.length === 1) {
-        const newUuid = nanoid();
-        noteAtomFamily({ uuid: newUuid });
-        return [newUuid];
-      }
-
-      return prev.filter((uuid) => uuid !== noteId);
-    });
-    noteAtomFamily.remove({ uuid: noteId });
+  const handleDeleteNote = () => {
+    deleteNote(noteId);
   };
+
   return (
     <AlertDialog>
       <AlertDialogTrigger asChild>
-        <Button variant="destructive">Delete {title}</Button>
+        <Button variant="destructive">Delete note</Button>
       </AlertDialogTrigger>
       <AlertDialogContent>
         <AlertDialogHeader>
@@ -51,7 +42,7 @@ export const DeleteNote = (props: Props) => {
         </AlertDialogHeader>
         <AlertDialogFooter>
           <AlertDialogCancel>Cancel</AlertDialogCancel>
-          <AlertDialogAction onClick={deleteNote}>Yes, delete</AlertDialogAction>
+          <AlertDialogAction onClick={handleDeleteNote}>Yes, delete</AlertDialogAction>
         </AlertDialogFooter>
       </AlertDialogContent>
     </AlertDialog>

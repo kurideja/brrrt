@@ -1,6 +1,8 @@
 import { atomWithInitStorage } from '@/utils/jotai';
 import { atom } from 'jotai';
-import { atomFamily, atomWithReset } from 'jotai/utils';
+import { atomFamily, atomWithReset, RESET } from 'jotai/utils';
+
+import { labelClipsAtom, labelNotesAtom, labelTodosAtom } from './relations';
 
 export interface IContextUrl {
   uuid: string;
@@ -79,4 +81,14 @@ export const showLabelsSettingsAtom = atom(false);
 
 export const updateLabelAtom = atom(null, (_, set, update: ILabel) => {
   set(labelAtomFamily(update), update);
+});
+
+export const deleteLabelAtom = atom(null, (get, set, update: ILabel['uuid']) => {
+  set(globalLabelFilterAtom, (prev) => prev.filter((uuid) => uuid !== update));
+  set(labelIdsAtom, (prev) => prev.filter((uuid) => uuid !== update));
+  set(labelNotesAtom, (prev) => prev.filter(([labelId]) => labelId !== update));
+  set(labelClipsAtom, (prev) => prev.filter(([labelId]) => labelId !== update));
+  set(labelTodosAtom, (prev) => prev.filter(([labelId]) => labelId !== update));
+  set(labelAtomFamily({ uuid: update } as ILabel), RESET);
+  labelAtomFamily.remove({ uuid: update } as ILabel);
 });
