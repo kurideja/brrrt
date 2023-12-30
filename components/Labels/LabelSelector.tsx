@@ -15,6 +15,7 @@ import { memo, useEffect, useState } from 'react';
 import { formatContextUrl } from './formatContextUrl';
 import { LabelDialog } from './LabelDialog';
 import {
+  labelIdsAtom,
   labelSelectorDropdownItemsAtom,
   labelSelectorEmptyStateTypeAtom,
   labelSelectorQueryAtom,
@@ -35,6 +36,13 @@ export const LabelSelector = memo((props: Props) => {
   const selectedLabels = useAtomValue(selectedLabelsAtom, { store });
   const dropdownItems = useAtomValue(labelSelectorDropdownItemsAtom, { store });
   const labelSelectorEmptyStateType = useAtomValue(labelSelectorEmptyStateTypeAtom, { store });
+  const globalLabelIds = useAtomValue(labelIdsAtom);
+  const [, setLabelIds] = useAtom(labelIdsAtom, { store });
+
+  useEffect(() => {
+    // Poor man's state syncing
+    setLabelIds([...globalLabelIds]);
+  }, [globalLabelIds, setLabelIds]);
 
   useEffect(() => {
     setSelectedLabelIds(initialValue);

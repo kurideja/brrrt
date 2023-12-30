@@ -92,7 +92,10 @@ export const LabelsSidebar = () => {
                 <Badge
                   className={cx(
                     'cursor-pointer py-1.5',
-                    hasFilters && !globalLabelFilter.includes(label.uuid) && 'opacity-50'
+                    hasFilters && !globalLabelFilter.includes(label.uuid) && 'opacity-50',
+                    hasFilters &&
+                      globalLabelFilter.includes(label.uuid) &&
+                      'bg-green-800 hover:bg-green-800/80'
                   )}
                   onClick={() => toggleLabelFilter(label.uuid)}>
                   {label.title}

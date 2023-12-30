@@ -107,11 +107,11 @@ export const LabelDialog = (props: Props) => {
 
   const onSubmit = (data: FormValues) => {
     const { title = '', context } = data;
-    const uuid = nanoid();
 
     if (label) {
       updateLabel({ ...label, title, context });
     } else {
+      const uuid = nanoid();
       labelAtomFamily({ uuid, title, context });
       setLabelIds((prev) => [...prev, uuid]);
       onCreated && onCreated(uuid);
@@ -139,8 +139,6 @@ export const LabelDialog = (props: Props) => {
     setValue(`context.${fields.length}.pathname`, pathname);
   };
 
-  useEffect(() => setValue('title', title || ''), [setValue, title]);
-
   useEffect(() => {
     if (label && !open) {
       form.reset(label);
@@ -152,6 +150,10 @@ export const LabelDialog = (props: Props) => {
 
     if (!label) {
       form.reset();
+
+      if (title) {
+        form.setValue('title', title);
+      }
     }
   };
 
