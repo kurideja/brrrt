@@ -8,7 +8,11 @@ export const useTabUrl = () => {
     if (typeof chrome === 'undefined') {
       return;
     }
-    const handler = async (tabId, info, tab) => {
+    const handler = async (
+      tabId: number,
+      changeInfo: chrome.tabs.TabChangeInfo,
+      tab: chrome.tabs.Tab
+    ) => {
       if (!tab.url) return;
       setTabUrl(tab.url);
     };

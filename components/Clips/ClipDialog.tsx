@@ -45,7 +45,7 @@ type FormValues = z.infer<typeof formSchema>;
 
 type Props = { children?: React.ReactElement } & (
   | { clip: IClip; onDelete: () => void }
-  | { clip: never; onDelete: never }
+  | { clip?: never; onDelete?: never }
 );
 
 export const ClipDialog = (props: Props) => {

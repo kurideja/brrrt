@@ -9,18 +9,19 @@ import {
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { cx } from 'class-variance-authority';
-import Fuse from 'fuse.js';
 import { useAtom, useAtomValue } from 'jotai';
 import { Check, ChevronsUpDown } from 'lucide-react';
 import { useState } from 'react';
+import { compareTwoStrings } from 'string-similarity';
 
 import { NoteTitle } from './NoteTitle';
-import { comboboxNotesAtom, selectedNoteAtom } from './state';
+import { comboboxNotesAtom, noteFilterMaxDistanceAtom, selectedNoteAtom } from './state';
 
 export function NotesCombobox() {
   const [open, setOpen] = useState(false);
   const comboboxNotes = useAtomValue(comboboxNotesAtom);
   const [selectedNote, setSelectedNote] = useAtom(selectedNoteAtom);
+  const noteFilterMaxDistance = useAtomValue(noteFilterMaxDistanceAtom);
 
   return (
     <Popover open={open} onOpenChange={setOpen} modal={true}>
@@ -37,14 +38,16 @@ export function NotesCombobox() {
       </PopoverTrigger>
       <PopoverContent className="w-[200px] p-0">
         <Command
+          loop
           filter={(value, search) => {
-            const out = new Fuse([value], { includeScore: true }).search(search);
+            const lSearch = search.toLocaleLowerCase();
 
-            if (out.length === 0) {
-              return 0;
+            if (value.includes(lSearch)) {
+              return noteFilterMaxDistance;
             }
+            const score = compareTwoStrings(value, lSearch);
 
-            return Number(out[0].score);
+            return score > 0.5 ? Math.round(score * 10) : 0;
           }}>
           <CommandInput placeholder="Search notes..." />
           <ScrollArea className="max-h-[300px] overflow-auto">

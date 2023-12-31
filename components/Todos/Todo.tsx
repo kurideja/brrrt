@@ -3,7 +3,7 @@ import { X } from 'lucide-react';
 import { useCallback, useState, type MouseEventHandler } from 'react';
 
 import { Button } from '../ui/button';
-import { todoAtomFamily } from './state';
+import { reorderCompleteTodosAtom, todoAtomFamily, type ITodo } from './state';
 
 interface Props {
   uuid: string;
@@ -12,7 +12,8 @@ interface Props {
 
 export const Todo = (props: Props) => {
   const { uuid, onDelete } = props;
-  const [todo, setTodo] = useAtom(todoAtomFamily({ uuid }));
+  const [todo, setTodo] = useAtom(todoAtomFamily({ uuid } as ITodo));
+  const [, reorderCompleteTodos] = useAtom(reorderCompleteTodosAtom);
   const [isHidden, setIsHidden] = useState(false);
 
   const performDelete = useCallback(() => {
@@ -28,7 +29,10 @@ export const Todo = (props: Props) => {
   };
 
   const toggleComplete = () => {
-    setTodo({ ...todo, completed: !todo.completed });
+    const newTodo = { ...todo, complete: !todo.complete };
+    setTodo(newTodo);
+    // This should be decoupled, but fine for now
+    reorderCompleteTodos(newTodo);
   };
 
   const handleClick: MouseEventHandler<HTMLElement> = (e) => {
@@ -53,7 +57,7 @@ export const Todo = (props: Props) => {
           id={`todo-${uuid}`}
           className="form-checkbox h-5 w-5 text-blue-600 mr-2"
           onChange={toggleComplete}
-          checked={todo.completed}
+          checked={todo.complete}
         />
         <label htmlFor={`todo-${uuid}`} className="text-gray-800 text-lg cursor-pointer">
           {todo.value}

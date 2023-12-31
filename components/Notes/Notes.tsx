@@ -97,7 +97,7 @@ export const Notes = () => {
   return (
     <Tabs defaultValue={`tab-${filteredNotes[0]}`} value={`tab-${selectedNote.uuid}`}>
       <div className="flex gap-2 items-center">
-        <TabsList className={cx(showSettings && 'rounded-b-none', style.embla, 'hidden md:flex')}>
+        <TabsList className={cx(showSettings && 'rounded-b-none', style.embla, 'hidden lg:flex')}>
           <PrevButton onClick={onPrevButtonClick} disabled={prevBtnDisabled} />
 
           <div className={style.emblaViewport} ref={emblaRef}>

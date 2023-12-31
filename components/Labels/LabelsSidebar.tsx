@@ -37,10 +37,6 @@ export const LabelsSidebar = () => {
     setShowSettings((prev) => !prev);
   };
 
-  const onDeleteLabel = (id: ILabel['uuid']) => {
-    deleteLabel(id);
-  };
-
   return (
     <>
       <div className="flex justify-between items-center mb-2">

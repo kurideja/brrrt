@@ -68,6 +68,16 @@ export const selectedNoteAtom = atom(
   }
 );
 
+export const noteFilterMaxDistanceAtom = atom((get) => {
+  let maxDistance = 0;
+
+  get(comboboxNotesAtom).forEach(({ title }) => {
+    maxDistance = Math.max(maxDistance, title.length);
+  });
+
+  return maxDistance;
+});
+
 export const selectedNoteLabelsAtom = atom((get) => {
   const selectedNote = get(selectedNoteAtom);
 
