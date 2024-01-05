@@ -9,13 +9,15 @@ import { appConfigAtom, globalStore } from '../state';
 import { Button } from '../ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '../ui/card';
 import { ClipList } from './ClipList';
-import { isTransparentClipAtom, showClipSettingsAtom } from './state';
+import { clipsAtom, isTransparentClipAtom, showClipSettingsAtom } from './state';
 
 export const Clipboard = () => {
   const hoverRef = useRef<HTMLDivElement>(null);
   const isHover = useHover(hoverRef);
   const [showSettings, setShowSettings] = useAtom(showClipSettingsAtom);
   const appConfig = useAtomValue(appConfigAtom, { store: globalStore });
+  const clips = useAtomValue(clipsAtom);
+  const hasClips = clips.length > 0;
 
   useIsTransparencyMode(hoverRef, isTransparentClipAtom);
 
@@ -35,7 +37,7 @@ export const Clipboard = () => {
             <Settings className={cx(showSettings && '-rotate-90', 'transition-transform')} />
           </Button>
         </CardTitle>
-        <CardDescription className={cx(!isHover && 'opacity-0')}>
+        <CardDescription className={cx(!isHover && hasClips && 'opacity-0')}>
           {appConfig.context === 'side-panel'
             ? '🔎 Click side panel and hold shift for transparency mode 🔍'
             : '🔎 Press Shift for transparency mode 🔍'}

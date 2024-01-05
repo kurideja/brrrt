@@ -14,7 +14,7 @@ interface Props {
   noteId: string;
 }
 
-export const NoteToolbar = (props: Props) => {
+export const NoteSettings = (props: Props) => {
   const { noteId } = props;
   const [note, setNote] = useAtom(noteAtomFamily({ uuid: noteId }));
   const [noteLabels, setNoteLabels] = useAtom(noteLabelsAtomFamily(noteId));

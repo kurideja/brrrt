@@ -13,8 +13,8 @@ import { Card, CardContent } from '../ui/card';
 import { Note } from './Note';
 import style from './Notes.styles.module.css';
 import { NotesCombobox } from './NotesCombobox';
+import { NoteSettings } from './NoteSettings';
 import { NoteTitle } from './NoteTitle';
-import { NoteToolbar } from './NoteToolbar';
 import {
   addNoteAtom,
   filteredNotesAtom,
@@ -123,6 +123,10 @@ export const Notes = () => {
 
         <NotesCombobox />
 
+        <Button variant="ghost" size="sm" onClick={onAddNote} className="lg:hidden flex-shrink-0">
+          <Plus />
+        </Button>
+
         <Button
           variant="ghost"
           onClick={toggleSettings}
@@ -146,7 +150,7 @@ export const Notes = () => {
         </div>
       )}
 
-      {showSettings && <NoteToolbar noteId={selectedNote.uuid} />}
+      {showSettings && <NoteSettings noteId={selectedNote.uuid} />}
 
       {filteredNotes.map((note) => {
         return (
