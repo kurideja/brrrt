@@ -1,5 +1,5 @@
 import { atomWithInitStorage } from '@/utils/jotai';
-import { atom } from 'jotai';
+import { atom, type Atom } from 'jotai';
 import { atomFamily, RESET } from 'jotai/utils';
 
 import { clipLabelsAtomFamily, createFilteredAtom, labelClipsAtom } from '../Labels/relations';
@@ -35,4 +35,29 @@ export const deleteClipAtom = atom(null, (_, set, update: IClip['uuid']) => {
   set(clipLabelsAtomFamily(update), []);
   set(clipAtomFamily({ uuid: update } as IClip), RESET);
   clipAtomFamily.remove({ uuid: update } as IClip);
+});
+
+export const updateClipAtom = atom(null, (_, set, update: IClip) => {
+  set(clipAtomFamily(update), update);
+});
+
+export const clipDialogDefaulValuesAtomFamily = atomFamily<
+  IClip['uuid'] | undefined,
+  Atom<IClip & { labels: string[] }>
+>((id?: IClip['uuid']) => {
+  if (!id) {
+    return atom(() => ({
+      label: '',
+      value: '',
+      uuid: '',
+      asLink: false,
+      newTab: false,
+      labels: [],
+    }));
+  }
+
+  return atom((get) => {
+    const labels = get(clipLabelsAtomFamily(id));
+    return { ...get(clipAtomFamily({ uuid: id } as IClip)), labels };
+  });
 });

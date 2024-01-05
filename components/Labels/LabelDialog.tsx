@@ -196,14 +196,16 @@ export const LabelDialog = (props: Props) => {
               )}
             />
             <div className="space-y-2">
-              <Label>Context</Label>
+              <Label>Contexts</Label>
 
-              <div className="hidden md:flex flex-row gap-1 justify-around font-bold">
-                <span>Host</span>
-                <span>Port</span>
-                <span>Pathname</span>
-                <span />
-              </div>
+              {fields.length > 0 && (
+                <div className="hidden md:flex flex-row gap-1 justify-around font-bold">
+                  <span>Host</span>
+                  <span>Port</span>
+                  <span>Pathname</span>
+                  <span />
+                </div>
+              )}
               {fields.length === 0 && (
                 <Alert>
                   <Sidebar className="h-4 w-4" />

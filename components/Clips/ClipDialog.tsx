@@ -32,7 +32,13 @@ import { Input } from '../ui/input';
 import { Label } from '../ui/label';
 import { useToast } from '../ui/use-toast';
 import { DeleteClip } from './DeleteClip';
-import { clipAtomFamily, clipsAtom, type IClip } from './state';
+import {
+  clipAtomFamily,
+  clipDialogDefaulValuesAtomFamily,
+  clipsAtom,
+  updateClipAtom,
+  type IClip,
+} from './state';
 
 const formSchema = z.object({
   label: z.string(),
@@ -60,20 +66,16 @@ export const ClipDialog = (props: Props) => {
   const [uuid, setUuid] = useState(nanoid());
   const filterLabels = useAtomValue(globalLabelFilterAtom);
   const [labels, setLabels] = useAtom(clipLabelsAtomFamily(clipId || uuid));
-  const [clip, setClip] = useAtom(clipAtomFamily({ uuid: clipId || uuid } as IClip));
   const [open, setOpen] = useState(false);
+  const [, updateClip] = useAtom(updateClipAtom);
   const { toast } = useToast();
-  const isCreatingLabelInFilteredContext = !clip && filterLabels.length > 0;
+  const isEdit = Boolean(clipId);
+  const isCreatingLabelInFilteredContext = !isEdit && filterLabels.length > 0;
+  const defaultValues = useAtomValue(clipDialogDefaulValuesAtomFamily(clipId));
 
   const form = useForm<z.infer<typeof formSchema>>({
     resolver: zodResolver(formSchema),
-    defaultValues: {
-      label: '',
-      value: '',
-      labels: [],
-      asLink: false,
-      newTab: true,
-    },
+    defaultValues,
     mode: 'all',
   });
 
@@ -91,23 +93,9 @@ export const ClipDialog = (props: Props) => {
     formState: { isValid },
   } = form;
 
-  useEffect(() => {
-    if (!clip) {
-      return;
-    }
-
-    form.reset({ ...clip, labels });
-    setLabelIds(labels);
-
-    return () => {
-      form.reset();
-      setLabelIds([]);
-    };
-  }, [clip, form, labels]);
-
   const onSubmit = (data: FormValues) => {
-    if (clip) {
-      setClip({ ...clip, ...data });
+    if (clipId) {
+      updateClip({ ...data, uuid: clipId });
       setLabels(labelIds);
     } else {
       clipAtomFamily({ ...data, label: data.label || data.value, uuid });
@@ -125,20 +113,24 @@ export const ClipDialog = (props: Props) => {
   };
 
   const onOpenChange = (isOpen: boolean) => {
-    if (!isOpen) {
+    if (isOpen) {
       form.reset();
     }
     setOpen(isOpen);
   };
 
   const onTriggerClick = async () => {
-    if (!clip) {
-      const clipboardData = await navigator.clipboard.readText();
+    setOpen(true);
+
+    if (isEdit) {
+      return;
+    }
+
+    const clipboardData = await navigator.clipboard.readText();
+    if (clipboardData) {
       form.setValue('value', clipboardData);
       form.trigger('label');
     }
-
-    setOpen(true);
   };
 
   const onLabelSelection = useCallback((labelIds: string[]) => {
@@ -148,7 +140,7 @@ export const ClipDialog = (props: Props) => {
   const handleDeleteClip = () => {
     setOpen(false);
     form.reset();
-    clip && onDelete();
+    clipId && onDelete();
   };
 
   return (
@@ -170,7 +162,7 @@ export const ClipDialog = (props: Props) => {
         </div>
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>{clip ? 'Edit clip' : 'Create a new clip'}</DialogTitle>
+            <DialogTitle>{isEdit ? 'Edit clip' : 'Create a new clip'}</DialogTitle>
           </DialogHeader>
           <Form {...form}>
             <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-8">
@@ -252,10 +244,10 @@ export const ClipDialog = (props: Props) => {
 
               <div className="flex justify-between space-x-2">
                 <Button type="submit" disabled={!isValid}>
-                  {clip ? 'Save clip' : 'Save'}
+                  {isEdit ? 'Save clip' : 'Save'}
                 </Button>
 
-                {clip && <DeleteClip uuid={uuid} onConfirm={handleDeleteClip}></DeleteClip>}
+                {isEdit && <DeleteClip uuid={uuid} onConfirm={handleDeleteClip}></DeleteClip>}
               </div>
             </form>
           </Form>

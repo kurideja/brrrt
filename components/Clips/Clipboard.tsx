@@ -37,11 +37,11 @@ export const Clipboard = () => {
             <Settings className={cx(showSettings && '-rotate-90', 'transition-transform')} />
           </Button>
         </CardTitle>
-        <CardDescription className={cx(!isHover && hasClips && 'opacity-0')}>
-          {appConfig.context === 'side-panel'
-            ? '🔎 Click side panel and hold shift for transparency mode 🔍'
-            : '🔎 Press Shift for transparency mode 🔍'}
-        </CardDescription>
+        {appConfig.context !== 'side-panel' && (
+          <CardDescription className={cx(!isHover && hasClips && 'opacity-0')}>
+            🔎 Press Shift for transparency mode 🔍
+          </CardDescription>
+        )}
       </CardHeader>
       <CardContent className="flex flex-col gap-4">
         <ClipList />

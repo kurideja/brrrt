@@ -121,6 +121,11 @@ img {
   height: auto;
 }
 
+img.ProseMirror-selectednode {
+  @apply rounded-md;
+  outline: 3px solid theme('colors.green.800');
+}
+
 hr {
   margin: 1rem 0;
 }
