@@ -1,5 +1,6 @@
 import { useAtom, useAtomValue } from 'jotai';
-import { Edit } from 'lucide-react';
+import { Edit, Link } from 'lucide-react';
+import normalizeUrl from 'normalize-url';
 import { useCopyToClipboard } from 'usehooks-ts';
 
 import { Button } from '../ui/button';
@@ -41,7 +42,7 @@ export const Clip = (props: Props) => {
 
   if (isTransparencyMode && showSettings) {
     return (
-      <ClipDialog clip={clip} onDelete={handleDelete}>
+      <ClipDialog clipId={clip.uuid} onDelete={handleDelete}>
         <Button variant="outline">
           <div className="py-4 flex flex-col">
             <span className="relative top-0 text-xs text-muted-foreground">{clip.label}</span>
@@ -64,12 +65,29 @@ export const Clip = (props: Props) => {
 
   if (showSettings) {
     return (
-      <ClipDialog clip={clip} onDelete={handleDelete}>
-        <Button variant="outline">
-          {clip.label}
-          <Edit className="ml-2" />
+      <ClipDialog clipId={clip.uuid} onDelete={handleDelete}>
+        <Button variant="outline" className="flex space-x-2">
+          {clip.asLink && <Link size="14" />}
+          <span>{clip.label}</span>
+          <Edit />
         </Button>
       </ClipDialog>
+    );
+  }
+
+  if (clip.asLink) {
+    return (
+      <Button asChild>
+        <a
+          href={normalizeUrl(clip.value)}
+          className="flex space-x-2"
+          target={clip.newTab ? '_blank' : undefined}
+          rel="noopener noreferrer">
+          <Link size="14" />
+
+          <span> {clip.label}</span>
+        </a>
+      </Button>
     );
   }
   return <Button onClick={onClick}>{clip.label}</Button>;

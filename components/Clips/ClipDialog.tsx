@@ -1,3 +1,4 @@
+import { Checkbox } from '@/components/ui/checkbox';
 import {
   Dialog,
   DialogContent,
@@ -7,6 +8,7 @@ import {
 } from '@/components/ui/dialog';
 import { Form } from '@/components/ui/form';
 import { zodResolver } from '@hookform/resolvers/zod';
+import { cx } from 'class-variance-authority';
 import { useAtom, useAtomValue } from 'jotai';
 import { Plus } from 'lucide-react';
 import { nanoid } from 'nanoid';
@@ -27,6 +29,7 @@ import {
   FormMessage,
 } from '../ui/form';
 import { Input } from '../ui/input';
+import { Label } from '../ui/label';
 import { useToast } from '../ui/use-toast';
 import { DeleteClip } from './DeleteClip';
 import { clipAtomFamily, clipsAtom, type IClip } from './state';
@@ -39,22 +42,25 @@ const formSchema = z.object({
     })
     .min(1, '☝🏻 missing something here?'),
   labels: z.array(z.string()),
+  asLink: z.boolean(),
+  newTab: z.boolean(),
 });
 
 type FormValues = z.infer<typeof formSchema>;
 
 type Props = { children?: React.ReactElement } & (
-  | { clip: IClip; onDelete: () => void }
-  | { clip?: never; onDelete?: never }
+  | { clipId: IClip['uuid']; onDelete: () => void }
+  | { clipId?: never; onDelete?: never }
 );
 
 export const ClipDialog = (props: Props) => {
-  const { children, clip, onDelete } = props;
+  const { children, clipId, onDelete } = props;
   const [labelIds, setLabelIds] = useState<string[]>([]);
   const [clips, setClips] = useAtom(clipsAtom);
   const [uuid, setUuid] = useState(nanoid());
   const filterLabels = useAtomValue(globalLabelFilterAtom);
-  const [labels, setLabels] = useAtom(clipLabelsAtomFamily(clip ? clip.uuid : uuid));
+  const [labels, setLabels] = useAtom(clipLabelsAtomFamily(clipId || uuid));
+  const [clip, setClip] = useAtom(clipAtomFamily({ uuid: clipId || uuid } as IClip));
   const [open, setOpen] = useState(false);
   const { toast } = useToast();
   const isCreatingLabelInFilteredContext = !clip && filterLabels.length > 0;
@@ -65,6 +71,8 @@ export const ClipDialog = (props: Props) => {
       label: '',
       value: '',
       labels: [],
+      asLink: false,
+      newTab: true,
     },
     mode: 'all',
   });
@@ -76,6 +84,8 @@ export const ClipDialog = (props: Props) => {
       setLabelIds(initialLabels);
     }
   }, [initialLabels, isCreatingLabelInFilteredContext]);
+
+  const { asLink } = form.watch();
 
   const {
     formState: { isValid },
@@ -97,7 +107,7 @@ export const ClipDialog = (props: Props) => {
 
   const onSubmit = (data: FormValues) => {
     if (clip) {
-      clipAtomFamily({ ...clip, ...data });
+      setClip({ ...clip, ...data });
       setLabels(labelIds);
     } else {
       clipAtomFamily({ ...data, label: data.label || data.value, uuid });
@@ -114,15 +124,20 @@ export const ClipDialog = (props: Props) => {
     form.reset();
   };
 
-  const onOpenChange = () => {
-    form.reset();
-    setOpen(false);
+  const onOpenChange = (isOpen: boolean) => {
+    if (!isOpen) {
+      form.reset();
+    }
+    setOpen(isOpen);
   };
 
   const onTriggerClick = async () => {
-    const clipboardData = await navigator.clipboard.readText();
-    form.setValue('value', clipboardData);
-    form.trigger('label');
+    if (!clip) {
+      const clipboardData = await navigator.clipboard.readText();
+      form.setValue('value', clipboardData);
+      form.trigger('label');
+    }
+
     setOpen(true);
   };
 
@@ -183,12 +198,56 @@ export const ClipDialog = (props: Props) => {
                       <Input placeholder="Value" autoComplete="off" {...field} />
                     </FormControl>
                     <FormDescription>
-                      When you press clip, this is what will be pasted to your clipboard
+                      {asLink
+                        ? 'Will act as a bookmark unless in transparency mode'
+                        : 'Clicking clip will copy value to your clipboard'}
                     </FormDescription>
                     <FormMessage />
                   </FormItem>
                 )}
               />
+
+              <div className="space-y-2">
+                <Label>Options</Label>
+                <FormField
+                  control={form.control}
+                  name="asLink"
+                  render={({ field }) => (
+                    <FormItem className="flex flex-row items-start space-x-3 space-y-0">
+                      <FormControl>
+                        <Checkbox checked={field.value} onCheckedChange={field.onChange} />
+                      </FormControl>
+                      <div className="space-y-1 leading-none">
+                        <FormLabel>Use clip as a bookmark</FormLabel>
+                        <FormDescription></FormDescription>
+                      </div>
+                    </FormItem>
+                  )}
+                />
+
+                <FormField
+                  control={form.control}
+                  name="newTab"
+                  render={({ field }) => (
+                    <FormItem className="flex flex-row items-start space-x-3 space-y-0">
+                      <FormControl>
+                        <Checkbox
+                          disabled={!asLink}
+                          checked={field.value}
+                          onCheckedChange={field.onChange}
+                        />
+                      </FormControl>
+                      <div className="space-y-1 leading-none">
+                        <FormLabel className={cx(!asLink && 'cursor-not-allowed opacity-70')}>
+                          Open link in a new tab
+                        </FormLabel>
+                        <FormDescription></FormDescription>
+                      </div>
+                    </FormItem>
+                  )}
+                />
+              </div>
+
               <LabelSelector onChange={onLabelSelection} initialValue={initialLabels} />
 
               <div className="flex justify-between space-x-2">

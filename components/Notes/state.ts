@@ -14,12 +14,9 @@ export interface INote {
 
 export const noteAtomFamily = atomFamily(
   ({ uuid }: INote) => {
-    const initialNote = `
-<code># Heading 1</code>, <code>## Heading 2</code> and multiple other markdown features available.
-`;
     return atomWithInitStorage(`note-${uuid}`, {
       uuid,
-      html: initialNote,
+      html: '',
       title: '',
     });
   },

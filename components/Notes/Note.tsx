@@ -1,4 +1,5 @@
 import Image from '@tiptap/extension-image';
+import Placeholder from '@tiptap/extension-placeholder';
 import Typography from '@tiptap/extension-typography';
 import { EditorContent, useEditor } from '@tiptap/react';
 import StarterKit from '@tiptap/starter-kit';
@@ -46,6 +47,7 @@ export const Note = (props: Props) => {
       CodeBlockLowlight.configure({
         lowlight,
       }),
+      Placeholder.configure({ placeholder: 'Use markdown, paste images...' }),
     ],
     editorProps: {
       attributes: {

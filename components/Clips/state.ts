@@ -15,11 +15,13 @@ export interface IClip {
   label: string;
   value: string;
   uuid: string;
+  asLink: boolean;
+  newTab: boolean;
 }
 
 export const clipAtomFamily = atomFamily(
-  ({ label, value, uuid }: IClip) => {
-    return atomWithInitStorage(`clip-${uuid}`, { label, value, uuid });
+  (clip: IClip) => {
+    return atomWithInitStorage(`clip-${clip.uuid}`, clip);
   },
   (a, b) => a.uuid === b.uuid
 );

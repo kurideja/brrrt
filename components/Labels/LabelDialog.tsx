@@ -225,7 +225,8 @@ export const LabelDialog = (props: Props) => {
                     key={field.id}
                     className="flex flex-col md:flex-row gap-1 p-2 bg-slate-100 rounded-md">
                     <FormField
-                      {...form.register(`context.${index}.host`)}
+                      control={form.control}
+                      name={`context.${index}.host`}
                       render={({ field }) => (
                         <FormItem className="md:space-y-0">
                           <FormLabel className="md:hidden">Host</FormLabel>
@@ -237,7 +238,8 @@ export const LabelDialog = (props: Props) => {
                       )}
                     />
                     <FormField
-                      {...form.register(`context.${index}.port`)}
+                      control={form.control}
+                      name={`context.${index}.port`}
                       render={({ field }) => (
                         <FormItem className="md:space-y-0">
                           <FormLabel className="md:hidden">Port</FormLabel>
@@ -249,7 +251,8 @@ export const LabelDialog = (props: Props) => {
                       )}
                     />
                     <FormField
-                      {...form.register(`context.${index}.pathname`)}
+                      control={form.control}
+                      name={`context.${index}.pathname`}
                       render={({ field }) => (
                         <FormItem className="md:space-y-0">
                           <FormLabel className="md:hidden">Pathname</FormLabel>
