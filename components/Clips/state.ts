@@ -3,6 +3,7 @@ import { atom, type Atom } from 'jotai';
 import { atomFamily, RESET } from 'jotai/utils';
 
 import { clipLabelsAtomFamily, createFilteredAtom, labelClipsAtom } from '../Labels/relations';
+import { appConfigAtom } from '../state';
 
 const fromStorage = typeof localStorage !== 'undefined' ? localStorage.getItem('clips') : null;
 const initialClips = fromStorage ? JSON.parse(fromStorage) : [];
@@ -29,6 +30,14 @@ export const clipAtomFamily = atomFamily(
 export const isTransparentClipAtom = atom(false);
 
 export const showClipSettingsAtom = atom(false);
+
+export const showTransparencyHintAtom = atom((get) => {
+  const { context } = get(appConfigAtom);
+
+  if (context === 'side-panel') {
+    return false;
+  }
+});
 
 export const deleteClipAtom = atom(null, (_, set, update: IClip['uuid']) => {
   set(clipsAtom, (prev) => prev.filter((prevId) => prevId !== update));
