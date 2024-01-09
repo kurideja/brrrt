@@ -7,30 +7,30 @@ import { Button } from '../ui/button';
 import { LabelDialog } from './LabelDialog';
 import {
   deleteLabelAtom,
-  globalLabelFilterAtom,
   showLabelsSettingsAtom,
   sortedLabelsAtom,
+  toggledLabelFilterAtom,
   type ILabel,
 } from './state';
 
 export const LabelsSidebar = () => {
-  const [globalLabelFilter, setGlobalLabelFilter] = useAtom(globalLabelFilterAtom);
+  const [toggledLabelFilter, setToggledLabelFilter] = useAtom(toggledLabelFilterAtom);
   const [, deleteLabel] = useAtom(deleteLabelAtom);
   const [showSettings, setShowSettings] = useAtom(showLabelsSettingsAtom);
 
   const labels = useAtomValue(sortedLabelsAtom);
-  const hasFilters = globalLabelFilter.length > 0;
+  const hasFilters = toggledLabelFilter.length > 0;
 
   const toggleLabelFilter = (id: ILabel['uuid']) => {
-    if (globalLabelFilter.includes(id)) {
-      setGlobalLabelFilter((prev) => prev.filter((x) => x !== id));
+    if (toggledLabelFilter.includes(id)) {
+      setToggledLabelFilter((prev) => prev.filter((x) => x !== id));
     } else {
-      setGlobalLabelFilter((prev) => [...prev, id]);
+      setToggledLabelFilter((prev) => [...prev, id]);
     }
   };
 
   const handleReset = () => {
-    setGlobalLabelFilter([]);
+    setToggledLabelFilter([]);
   };
 
   const toggleSettings = () => {
@@ -53,7 +53,7 @@ export const LabelsSidebar = () => {
 
       <div className="mt-2 mb-2 flex gap-2 items-center">
         <h3 className="text-sm font-semibold tracking-tight flex-shrink-0">Filter by:</h3>
-        <Badge variant="secondary">{globalLabelFilter.length}</Badge>
+        <Badge variant="secondary">{toggledLabelFilter.length}</Badge>
         {hasFilters && (
           <Button
             variant="link"
@@ -76,7 +76,7 @@ export const LabelsSidebar = () => {
                     <Badge
                       className={cx(
                         'cursor-pointer py-1.5',
-                        hasFilters && !globalLabelFilter.includes(label.uuid) && 'opacity-50'
+                        hasFilters && !toggledLabelFilter.includes(label.uuid) && 'opacity-50'
                       )}
                       onClick={() => toggleLabelFilter(label.uuid)}>
                       {label.title}
@@ -88,9 +88,9 @@ export const LabelsSidebar = () => {
                 <Badge
                   className={cx(
                     'cursor-pointer py-1.5',
-                    hasFilters && !globalLabelFilter.includes(label.uuid) && 'opacity-50',
+                    hasFilters && !toggledLabelFilter.includes(label.uuid) && 'opacity-50',
                     hasFilters &&
-                      globalLabelFilter.includes(label.uuid) &&
+                      toggledLabelFilter.includes(label.uuid) &&
                       'bg-green-800 hover:bg-green-800/80'
                   )}
                   onClick={() => toggleLabelFilter(label.uuid)}>
