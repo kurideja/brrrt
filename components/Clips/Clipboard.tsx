@@ -1,8 +1,9 @@
+import { useCanCaptureKeypress } from '@/hooks/useCanCaptureKeypress';
 import { useIsTransparencyMode } from '@/hooks/useIsTransparencyMode';
 import { cx } from 'class-variance-authority';
 import { useAtom, useAtomValue } from 'jotai';
 import { Settings } from 'lucide-react';
-import { useEffect, useRef, useState } from 'react';
+import { useRef } from 'react';
 import { useHover } from 'usehooks-ts';
 
 import { globalStore, isSidePanelAtom } from '../state';
@@ -18,24 +19,8 @@ export const Clipboard = () => {
   const clips = useAtomValue(clipsAtom);
   const hasClips = clips.length > 0;
   const isSidePanel = useAtomValue(isSidePanelAtom, { store: globalStore });
-
-  const [isFocused, setIsFocused] = useState(false);
-  const shouldShowTransparencyHint = isFocused && hasClips && isHover && !isSidePanel;
-
-  useEffect(() => {
-    setIsFocused(document.hasFocus());
-
-    const onFocus = () => setIsFocused(true);
-    const onBlur = () => setIsFocused(false);
-
-    window.addEventListener('focus', onFocus);
-    window.addEventListener('blur', onBlur);
-
-    return () => {
-      window.removeEventListener('focus', onFocus);
-      window.removeEventListener('blur', onBlur);
-    };
-  }, []);
+  const canCaptureKeypress = useCanCaptureKeypress();
+  const shouldShowTransparencyHint = canCaptureKeypress && hasClips && isHover && !isSidePanel;
 
   useIsTransparencyMode(hoverRef, isTransparentClipAtom);
 

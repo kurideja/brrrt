@@ -92,6 +92,12 @@ export const ClipDialog = (props: Props) => {
     formState: { isValid },
   } = form;
 
+  useEffect(() => {
+    if (open) {
+      form.reset(defaultValues);
+    }
+  }, [defaultValues, form, open]);
+
   const onSubmit = (data: FormValues) => {
     if (clipId) {
       updateClip({ ...data, uuid: clipId });
@@ -104,15 +110,10 @@ export const ClipDialog = (props: Props) => {
       setUuid(nanoid());
     }
     toast(`Clip ${data.title || data.value} saved!`);
-
     setOpen(false);
-    form.reset();
   };
 
   const onOpenChange = (isOpen: boolean) => {
-    if (isOpen) {
-      form.reset();
-    }
     setOpen(isOpen);
   };
 

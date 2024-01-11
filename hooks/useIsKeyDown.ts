@@ -11,7 +11,7 @@ export const useIsKeyDown = (expectedKey: KeyboardEvent['key']) => {
     };
 
     window.addEventListener('keydown', handleKeyDown);
-    return () => document.removeEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
   }, [expectedKey]);
 
   useEffect(() => {
