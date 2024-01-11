@@ -108,7 +108,6 @@ export const contextLabelFilterAtom = atom((get) => {
       score += matches.filter(Boolean).length;
     });
 
-    console.log(score, label);
     return { uuid: label.uuid, score };
   };
 
@@ -130,11 +129,28 @@ export const contextLabelFilterAtom = atom((get) => {
   }
 });
 
+export const contextHydratedLabelFilterAtom = atom((get) => {
+  return get(contextLabelFilterAtom).map((uuid) => get(labelAtomFamily({ uuid } as ILabel)));
+});
+
+const fromStorage =
+  typeof localStorage !== 'undefined' ? localStorage.getItem('context-url-filter-enabled') : null;
+const initialIsContexUrlFilterEnabled = fromStorage ? JSON.parse(fromStorage) : { enabled: true };
+
+export const isContexUrlFilterEnabledAtom = atomWithInitStorage(
+  'context-url-filter-enabled',
+  initialIsContexUrlFilterEnabled
+);
+
 export const globalLabelFilterAtom = atom((get) => {
-  const distinctLabelIds = new Set([
-    ...get(toggledLabelFilterAtom),
-    ...get(contextLabelFilterAtom),
-  ]);
+  /**
+   * This code is kind of redundant.
+   * In future, side panel may have manual label filter, then this logic will be useful.
+   */
+  const contextFilters = get(isContexUrlFilterEnabledAtom).enabled
+    ? get(contextLabelFilterAtom)
+    : [];
+  const distinctLabelIds = new Set([...get(toggledLabelFilterAtom), ...contextFilters]);
 
   return Array.from(distinctLabelIds);
 });
@@ -146,7 +162,7 @@ export const updateLabelAtom = atom(null, (_, set, update: ILabel) => {
 });
 
 export const deleteLabelAtom = atom(null, (get, set, update: ILabel['uuid']) => {
-  set(globalLabelFilterAtom, (prev) => prev.filter((uuid) => uuid !== update));
+  set(toggledLabelFilterAtom, (prev) => prev.filter((uuid) => uuid !== update));
   set(labelIdsAtom, (prev) => prev.filter((uuid) => uuid !== update));
   set(labelNotesAtom, (prev) => prev.filter(([labelId]) => labelId !== update));
   set(labelClipsAtom, (prev) => prev.filter(([labelId]) => labelId !== update));

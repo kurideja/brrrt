@@ -21,9 +21,7 @@ interface Props {
 
 export const DeleteClip = (props: Props) => {
   const { onConfirm, uuid } = props;
-  const { label, value } = useAtomValue(clipAtomFamily({ uuid } as IClip));
-
-  const title = label || value;
+  const { title, value } = useAtomValue(clipAtomFamily({ uuid } as IClip));
 
   return (
     <AlertDialog>
@@ -33,7 +31,7 @@ export const DeleteClip = (props: Props) => {
       <AlertDialogContent>
         <AlertDialogHeader>
           <AlertDialogTitle>
-            Delete clip <span className="font-bold">{title}</span>?
+            Delete clip <span className="font-bold">{title || value}</span>?
           </AlertDialogTitle>
           <AlertDialogDescription>This action cannot be undone.</AlertDialogDescription>
         </AlertDialogHeader>

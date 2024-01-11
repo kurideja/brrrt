@@ -13,6 +13,10 @@ export interface IAppConfig {
 
 export const appConfigAtom = atom<IAppConfig>({ context: null });
 
+export const isSidePanelAtom = atom((get) => {
+  return get(appConfigAtom).context === 'side-panel';
+});
+
 export type Create<AtomType, CreatorFields extends keyof AtomType> = Pick<AtomType, CreatorFields>;
 
 export const listAtomWithStorage = <Value>(key: string, initialValue: Value[]) => {

@@ -1,19 +1,29 @@
 import { useAtom } from 'jotai';
 import { nanoid } from 'nanoid';
+import { toast } from 'sonner';
 
 import { clipsAtom } from '../Clips/state';
 import { noteAtomFamily, notesAtom } from '../Notes/state';
 import { globalStore, providerKeyAtom } from '../state';
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from '../ui/alert-dialog';
 import { Button } from '../ui/button';
-import { useToast } from '../ui/use-toast';
 
 export const Eject = () => {
-  const { toast } = useToast();
   const [_, setProviderKey] = useAtom(providerKeyAtom, { store: globalStore });
   const [_notes, setNotes] = useAtom(notesAtom);
   const [_clips, setClips] = useAtom(clipsAtom);
 
-  const onClick = () => {
+  const onConfirm = () => {
     localStorage.clear();
     setProviderKey({ key: nanoid() });
     setClips([]);
@@ -21,8 +31,25 @@ export const Eject = () => {
     const noteUuid = nanoid();
     setNotes([noteUuid]);
     noteAtomFamily({ uuid: noteUuid });
-    toast({ title: "Pufft... and it's gone! 💺 🚀 🪂" });
+    toast("Pufft... and it's gone! 💺 🚀 🪂");
   };
-
-  return <Button onClick={onClick}>&#9167; EJECT</Button>;
+  return (
+    <AlertDialog>
+      <AlertDialogTrigger asChild>
+        <Button>&#9167; EJECT</Button>
+      </AlertDialogTrigger>
+      <AlertDialogContent>
+        <AlertDialogHeader>
+          <AlertDialogTitle>Wipe out everything?</AlertDialogTitle>
+          <AlertDialogDescription>
+            Everything you have in this cockpit will be erased with no return 🫡
+          </AlertDialogDescription>
+        </AlertDialogHeader>
+        <AlertDialogFooter>
+          <AlertDialogCancel>Cancel</AlertDialogCancel>
+          <AlertDialogAction onClick={onConfirm}>Yes, f**k everything</AlertDialogAction>
+        </AlertDialogFooter>
+      </AlertDialogContent>
+    </AlertDialog>
+  );
 };

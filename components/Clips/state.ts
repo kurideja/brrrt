@@ -13,7 +13,7 @@ export const clipsAtom = atomWithInitStorage<IClip['uuid'][]>('clips', initialCl
 export const filteredClipsAtom = createFilteredAtom(clipsAtom, labelClipsAtom);
 
 export interface IClip {
-  label: string;
+  title: string;
   value: string;
   uuid: string;
   asLink: boolean;
@@ -56,7 +56,7 @@ export const clipDialogDefaulValuesAtomFamily = atomFamily<
 >((id?: IClip['uuid']) => {
   if (!id) {
     return atom(() => ({
-      label: '',
+      title: '',
       value: '',
       uuid: '',
       asLink: false,

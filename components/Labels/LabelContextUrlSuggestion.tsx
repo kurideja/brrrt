@@ -25,7 +25,7 @@ export const LabelContextUrlSuggestion = (props: Props) => {
     <div className="space-y-2">
       <div>
         <strong className="font-bold">Brrrt</strong> detected that{' '}
-        <a href={tabUrl} target="_blank">
+        <a href={tabUrl} target="_blank" className="break-all">
           {clippedUrl}
         </a>{' '}
         is currently open.

@@ -14,6 +14,7 @@ import { Plus } from 'lucide-react';
 import { nanoid } from 'nanoid';
 import React, { useCallback, useEffect, useState } from 'react';
 import { useForm } from 'react-hook-form';
+import { toast } from 'sonner';
 import { z } from 'zod';
 
 import { LabelSelector } from '../Labels/LabelSelector';
@@ -30,7 +31,6 @@ import {
 } from '../ui/form';
 import { Input } from '../ui/input';
 import { Label } from '../ui/label';
-import { useToast } from '../ui/use-toast';
 import { DeleteClip } from './DeleteClip';
 import {
   clipAtomFamily,
@@ -41,7 +41,7 @@ import {
 } from './state';
 
 const formSchema = z.object({
-  label: z.string(),
+  title: z.string(),
   value: z
     .string({
       required_error: 'required',
@@ -68,7 +68,6 @@ export const ClipDialog = (props: Props) => {
   const [labels, setLabels] = useAtom(clipLabelsAtomFamily(clipId || uuid));
   const [open, setOpen] = useState(false);
   const [, updateClip] = useAtom(updateClipAtom);
-  const { toast } = useToast();
   const isEdit = Boolean(clipId);
   const isCreatingLabelInFilteredContext = !isEdit && filterLabels.length > 0;
   const defaultValues = useAtomValue(clipDialogDefaulValuesAtomFamily(clipId));
@@ -98,15 +97,13 @@ export const ClipDialog = (props: Props) => {
       updateClip({ ...data, uuid: clipId });
       setLabels(labelIds);
     } else {
-      clipAtomFamily({ ...data, label: data.label || data.value, uuid });
+      clipAtomFamily({ ...data, title: data.title || data.value, uuid });
       setLabels(labelIds);
       setClips([...clips, uuid]);
       // Reset uuid for another new clip
       setUuid(nanoid());
     }
-    toast({
-      title: `Clip ${data.label || data.value} saved!`,
-    });
+    toast(`Clip ${data.title || data.value} saved!`);
 
     setOpen(false);
     form.reset();
@@ -129,7 +126,7 @@ export const ClipDialog = (props: Props) => {
     const clipboardData = await navigator.clipboard.readText();
     if (clipboardData) {
       form.setValue('value', clipboardData);
-      form.trigger('label');
+      form.trigger('title');
     }
   };
 
@@ -168,10 +165,10 @@ export const ClipDialog = (props: Props) => {
             <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-8">
               <FormField
                 control={form.control}
-                name="label"
+                name="title"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>Label</FormLabel>
+                    <FormLabel>Title</FormLabel>
                     <FormControl>
                       <Input placeholder="Label" autoComplete="off" {...field} autoFocus />
                     </FormControl>

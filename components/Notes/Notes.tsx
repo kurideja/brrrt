@@ -91,7 +91,15 @@ export const Notes = () => {
   const toggleSettings = () => setShowSettings((prev) => !prev);
 
   if (!selectedNote) {
-    return <div className="ml-6 text-xl text-muted-foreground">No notes match the filter 🤔</div>;
+    return (
+      <div className="flex flex-col justify-center space-y-2">
+        <div className="ml-6 text-xl text-muted-foreground">No notes match the filter 🤔</div>
+
+        <Button variant="outline" size="sm" onClick={onAddNote} className="flex-shrink-0 m-auto">
+          Create a new note
+        </Button>
+      </div>
+    );
   }
 
   return (

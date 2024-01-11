@@ -5,7 +5,7 @@ import { Settings } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { useHover } from 'usehooks-ts';
 
-import { appConfigAtom, globalStore } from '../state';
+import { globalStore, isSidePanelAtom } from '../state';
 import { Button } from '../ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '../ui/card';
 import { ClipList } from './ClipList';
@@ -15,13 +15,12 @@ export const Clipboard = () => {
   const hoverRef = useRef<HTMLDivElement>(null);
   const isHover = useHover(hoverRef);
   const [showSettings, setShowSettings] = useAtom(showClipSettingsAtom);
-  const appConfig = useAtomValue(appConfigAtom, { store: globalStore });
   const clips = useAtomValue(clipsAtom);
   const hasClips = clips.length > 0;
+  const isSidePanel = useAtomValue(isSidePanelAtom, { store: globalStore });
 
   const [isFocused, setIsFocused] = useState(false);
-  const shouldShowTransparencyHint =
-    isFocused && hasClips && isHover && appConfig.context !== 'side-panel';
+  const shouldShowTransparencyHint = isFocused && hasClips && isHover && !isSidePanel;
 
   useEffect(() => {
     setIsFocused(document.hasFocus());
@@ -46,26 +45,29 @@ export const Clipboard = () => {
 
   return (
     <Card ref={hoverRef}>
-      <CardHeader>
-        <CardTitle className="flex justify-between items-center">
-          <div className="flex space-x-2 items-center">
-            <span>Clipboard</span>
+      {isSidePanel ? null : (
+        <CardHeader>
+          <CardTitle className="flex justify-between items-center">
+            <div className="flex space-x-2 items-center">
+              <span>Clipboard</span>
 
-            {shouldShowTransparencyHint && (
-              <span className="text-sm mt-2 text-muted-foreground">
-                🔎 Press Shift for transparency mode 🔍
-              </span>
-            )}
-          </div>
-          <Button
-            variant="ghost"
-            onClick={toggleSettings}
-            className={cx(showSettings && 'bg-slate-100', '-mr-4 px-2')}>
-            <Settings className={cx(showSettings && '-rotate-90', 'transition-transform')} />
-          </Button>
-        </CardTitle>
-      </CardHeader>
-      <CardContent className="flex flex-col gap-4">
+              {shouldShowTransparencyHint && (
+                <span className="text-sm mt-2 text-muted-foreground">
+                  🔎 Press Shift for transparency mode 🔍
+                </span>
+              )}
+            </div>
+            <Button
+              variant="ghost"
+              onClick={toggleSettings}
+              className={cx(showSettings && 'bg-slate-100', '-mr-4 px-2')}>
+              <Settings className={cx(showSettings && '-rotate-90', 'transition-transform')} />
+            </Button>
+          </CardTitle>
+        </CardHeader>
+      )}
+
+      <CardContent className={cx(isSidePanel && 'p-2', 'flex flex-col gap-4')}>
         <ClipList />
       </CardContent>
     </Card>
