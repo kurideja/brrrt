@@ -1,11 +1,11 @@
 import { Eject } from '../Eject/Eject';
-import { LabelsSidebar } from '../Tags/LabelsSidebar';
+import { TagsSidebar } from '../Tags/TagsSidebar';
 
 export const Sidebar = () => {
   return (
     <aside>
       <Eject />
-      <LabelsSidebar />
+      <TagsSidebar />
     </aside>
   );
 };

@@ -3,7 +3,7 @@ import { atom } from 'jotai';
 import { atomFamily, atomWithReset, RESET } from 'jotai/utils';
 
 import { tabUrlAtom } from '../state';
-import { labelClipsAtom, labelNotesAtom, labelTodosAtom } from './relations';
+import { tagClipsAtom, tagNotesAtom, tagTodosAtom } from './relations';
 
 export interface IContextUrl {
   uuid: string;
@@ -12,59 +12,57 @@ export interface IContextUrl {
   pathname: string;
 }
 
-export interface ILabel {
+export interface ITag {
   uuid: string;
   title: string;
   context: IContextUrl[];
 }
 
-export const labelAtomFamily = atomFamily(
-  ({ uuid, title, context }: ILabel) => {
-    return atomWithInitStorage(`label-${uuid}`, { uuid, title, context });
+export const tagAtomFamily = atomFamily(
+  ({ uuid, title, context }: ITag) => {
+    return atomWithInitStorage(`tag-${uuid}`, { uuid, title, context });
   },
   (a, b) => a.uuid === b.uuid
 );
 
-export const labelIdsAtom = atomWithInitStorage<string[]>('labels', []);
-export const labelSelectorQueryAtom = atomWithReset('');
-export const selectedLabelIdsAtom = atomWithReset<string[]>([]);
+export const tagIdsAtom = atomWithInitStorage<string[]>('tags', []);
+export const tagSelectorQueryAtom = atomWithReset('');
+export const selectedTagIdsAtom = atomWithReset<string[]>([]);
 
-export const labelsAtom = atom((get) => {
-  return get(labelIdsAtom).map((uuid) => get(labelAtomFamily({ uuid } as ILabel)));
+export const tagsAtom = atom((get) => {
+  return get(tagIdsAtom).map((uuid) => get(tagAtomFamily({ uuid } as ITag)));
 });
 
-export const selectedLabelsAtom = atom((get) => {
-  return get(selectedLabelIdsAtom).map((uuid) => get(labelAtomFamily({ uuid } as ILabel)));
+export const selectedTagsAtom = atom((get) => {
+  return get(selectedTagIdsAtom).map((uuid) => get(tagAtomFamily({ uuid } as ITag)));
 });
 
-export const labelSelectorDropdownItemsAtom = atom((get) => {
-  const query = get(labelSelectorQueryAtom).toLowerCase();
-  const labels = get(labelIdsAtom).map((uuid) => get(labelAtomFamily({ uuid } as ILabel)));
-  const selectedLabels = get(selectedLabelIdsAtom).map((uuid) =>
-    get(labelAtomFamily({ uuid } as ILabel))
-  );
+export const tagSelectorDropdownItemsAtom = atom((get) => {
+  const query = get(tagSelectorQueryAtom).toLowerCase();
+  const tags = get(tagIdsAtom).map((uuid) => get(tagAtomFamily({ uuid } as ITag)));
+  const selectedTags = get(selectedTagIdsAtom).map((uuid) => get(tagAtomFamily({ uuid } as ITag)));
 
-  return labels.filter((label) => {
-    const isSelected = selectedLabels.find(({ uuid }) => uuid === label.uuid);
-    const matchesQuery = label.title?.toLocaleLowerCase().includes(query);
+  return tags.filter((tag) => {
+    const isSelected = selectedTags.find(({ uuid }) => uuid === tag.uuid);
+    const matchesQuery = tag.title?.toLocaleLowerCase().includes(query);
 
     return !isSelected && matchesQuery;
   });
 });
 
-export const labelSelectorEmptyStateTypeAtom = atom<'duplicate' | 'empty' | 'suggestion' | null>(
+export const tagSelectorEmptyStateTypeAtom = atom<'duplicate' | 'empty' | 'suggestion' | null>(
   (get) => {
-    if (get(labelSelectorDropdownItemsAtom).length > 0) {
+    if (get(tagSelectorDropdownItemsAtom).length > 0) {
       return null;
     }
 
-    const query = get(labelSelectorQueryAtom).toLowerCase();
+    const query = get(tagSelectorQueryAtom).toLowerCase();
 
     if (query === '') {
       return 'empty';
     }
 
-    if (get(selectedLabelsAtom).some(({ title }) => title === query)) {
+    if (get(selectedTagsAtom).some(({ title }) => title === query)) {
       return 'duplicate';
     }
 
@@ -72,17 +70,17 @@ export const labelSelectorEmptyStateTypeAtom = atom<'duplicate' | 'empty' | 'sug
   }
 );
 
-export const sortedLabelsAtom = atom((get) => {
-  return get(labelsAtom).sort((a, b) => (a.title < b.title ? -1 : 1));
+export const sortedTagsAtom = atom((get) => {
+  return get(tagsAtom).sort((a, b) => (a.title < b.title ? -1 : 1));
 });
 
-export const toggledLabelFilterAtom = atomWithReset<string[]>([]);
+export const toggledTagFilterAtom = atomWithReset<string[]>([]);
 
-export const contextLabelFilterAtom = atom((get) => {
-  const assignScore = (url: URL) => (label: ILabel) => {
+export const contextTagFilterAtom = atom((get) => {
+  const assignScore = (url: URL) => (tag: ITag) => {
     let score = 0;
 
-    label.context.forEach((ctx) => {
+    tag.context.forEach((ctx) => {
       const isPathnameMatching = () => {
         const isEmptyPathname = !ctx.pathname || ctx.pathname === '/';
         if (isEmptyPathname) {
@@ -108,29 +106,29 @@ export const contextLabelFilterAtom = atom((get) => {
       score += matches.filter(Boolean).length;
     });
 
-    return { uuid: label.uuid, score };
+    return { uuid: tag.uuid, score };
   };
 
   const tabUrl = get(tabUrlAtom);
 
   try {
     const url = new URL(tabUrl);
-    const labels = get(labelIdsAtom).map((uuid) => get(labelAtomFamily({ uuid } as ILabel)));
+    const tags = get(tagIdsAtom).map((uuid) => get(tagAtomFamily({ uuid } as ITag)));
 
-    const filterLabels = labels
+    const filterTags = tags
       .map(assignScore(url))
       .filter(({ score }) => score > 0)
       .sort((a, b) => a.score - b.score)
       .map(({ uuid }) => uuid);
 
-    return filterLabels;
+    return filterTags;
   } catch (e) {
     return [];
   }
 });
 
-export const contextHydratedLabelFilterAtom = atom((get) => {
-  return get(contextLabelFilterAtom).map((uuid) => get(labelAtomFamily({ uuid } as ILabel)));
+export const contextHydratedTagFilterAtom = atom((get) => {
+  return get(contextTagFilterAtom).map((uuid) => get(tagAtomFamily({ uuid } as ITag)));
 });
 
 const fromStorage =
@@ -142,31 +140,29 @@ export const isContexUrlFilterEnabledAtom = atomWithInitStorage(
   initialIsContexUrlFilterEnabled
 );
 
-export const globalLabelFilterAtom = atom((get) => {
+export const globalTagFilterAtom = atom((get) => {
   /**
    * This code is kind of redundant.
-   * In future, side panel may have manual label filter, then this logic will be useful.
+   * In future, side panel may have manual tag filter, then this logic will be useful.
    */
-  const contextFilters = get(isContexUrlFilterEnabledAtom).enabled
-    ? get(contextLabelFilterAtom)
-    : [];
-  const distinctLabelIds = new Set([...get(toggledLabelFilterAtom), ...contextFilters]);
+  const contextFilters = get(isContexUrlFilterEnabledAtom).enabled ? get(contextTagFilterAtom) : [];
+  const distinctTagIds = new Set([...get(toggledTagFilterAtom), ...contextFilters]);
 
-  return Array.from(distinctLabelIds);
+  return Array.from(distinctTagIds);
 });
 
-export const showLabelsSettingsAtom = atom(false);
+export const showTagSettingsAtom = atom(false);
 
-export const updateLabelAtom = atom(null, (_, set, update: ILabel) => {
-  set(labelAtomFamily(update), update);
+export const updateTagAtom = atom(null, (_, set, update: ITag) => {
+  set(tagAtomFamily(update), update);
 });
 
-export const deleteLabelAtom = atom(null, (get, set, update: ILabel['uuid']) => {
-  set(toggledLabelFilterAtom, (prev) => prev.filter((uuid) => uuid !== update));
-  set(labelIdsAtom, (prev) => prev.filter((uuid) => uuid !== update));
-  set(labelNotesAtom, (prev) => prev.filter(([labelId]) => labelId !== update));
-  set(labelClipsAtom, (prev) => prev.filter(([labelId]) => labelId !== update));
-  set(labelTodosAtom, (prev) => prev.filter(([labelId]) => labelId !== update));
-  set(labelAtomFamily({ uuid: update } as ILabel), RESET);
-  labelAtomFamily.remove({ uuid: update } as ILabel);
+export const deleteTagAtom = atom(null, (get, set, update: ITag['uuid']) => {
+  set(toggledTagFilterAtom, (prev) => prev.filter((uuid) => uuid !== update));
+  set(tagIdsAtom, (prev) => prev.filter((uuid) => uuid !== update));
+  set(tagNotesAtom, (prev) => prev.filter(([tagId]) => tagId !== update));
+  set(tagClipsAtom, (prev) => prev.filter(([tagId]) => tagId !== update));
+  set(tagTodosAtom, (prev) => prev.filter(([tagId]) => tagId !== update));
+  set(tagAtomFamily({ uuid: update } as ITag), RESET);
+  tagAtomFamily.remove({ uuid: update } as ITag);
 });

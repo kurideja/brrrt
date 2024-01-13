@@ -2,32 +2,29 @@ import { atomWithInitStorage } from '@/utils/jotai';
 import { atom, type Atom, type PrimitiveAtom } from 'jotai';
 import { atomFamily } from 'jotai/utils';
 
-import type { INote } from '../Notes/state';
-import { globalLabelFilterAtom, type ILabel } from './state';
+import { globalTagFilterAtom, type ITag } from './state';
 
-type LabelNoteTuple = [ILabel['uuid'], INote['uuid']];
+type TagItemTuple = [ITag['uuid'], string];
 
-export const labelNotesAtom = atomWithInitStorage<LabelNoteTuple[]>('label-notes', []);
-export const labelClipsAtom = atomWithInitStorage<LabelNoteTuple[]>('label-clips', []);
-export const labelTodosAtom = atomWithInitStorage<LabelNoteTuple[]>('label-todos', []);
+export const tagNotesAtom = atomWithInitStorage<TagItemTuple[]>('tag-notes', []);
+export const tagClipsAtom = atomWithInitStorage<TagItemTuple[]>('tag-clips', []);
+export const tagTodosAtom = atomWithInitStorage<TagItemTuple[]>('tag-todos', []);
 
-export const noteLabelsAtomFamily = createRelationAtom(labelNotesAtom);
-export const clipLabelsAtomFamily = createRelationAtom(labelClipsAtom);
-export const todoLabelsAtomFamily = createRelationAtom(labelTodosAtom);
+export const noteTagsAtomFamily = createRelationAtom(tagNotesAtom);
+export const clipTagsAtomFamily = createRelationAtom(tagClipsAtom);
+export const todoTagsAtomFamily = createRelationAtom(tagTodosAtom);
 
-function createRelationAtom(baseAtom: PrimitiveAtom<[ILabel['uuid'], string][]>) {
+function createRelationAtom(baseAtom: PrimitiveAtom<[ITag['uuid'], string][]>) {
   return atomFamily(
     (itemId: string) =>
       atom(
         (get) => {
           const mapping = get(baseAtom);
-          return mapping.filter(([_, id]) => id === itemId).map(([labelId]) => labelId);
+          return mapping.filter(([_, id]) => id === itemId).map(([tagId]) => tagId);
         },
-        (get, set, labelIds: ILabel['uuid'][]) => {
+        (get, set, tagIds: ITag['uuid'][]) => {
           const newMapping = get(baseAtom).filter(([_, id]) => id !== itemId);
-          const newValues = labelIds.map(
-            (labelId) => [labelId, itemId] as [ILabel['uuid'], string]
-          );
+          const newValues = tagIds.map((tagId) => [tagId, itemId] as [ITag['uuid'], string]);
           set(baseAtom, [...newMapping, ...newValues]);
         }
       ),
@@ -37,19 +34,17 @@ function createRelationAtom(baseAtom: PrimitiveAtom<[ILabel['uuid'], string][]>)
 
 export function createFilteredAtom(
   baseAtom: Atom<string[]>,
-  relationAtom: Atom<[ILabel['uuid'], string][]>
+  relationAtom: Atom<[ITag['uuid'], string][]>
 ) {
   return atom((get) => {
     const allItems = get(baseAtom);
-    const filterLabels = get(globalLabelFilterAtom);
-    const labelItems = get(relationAtom);
+    const filterTags = get(globalTagFilterAtom);
+    const tagItems = get(relationAtom);
 
-    if (filterLabels.length === 0) {
+    if (filterTags.length === 0) {
       return allItems;
     }
 
-    return labelItems
-      .filter(([labelId]) => filterLabels.includes(labelId))
-      .map(([_, itemId]) => itemId);
+    return tagItems.filter(([tagId]) => filterTags.includes(tagId)).map(([_, itemId]) => itemId);
   });
 }

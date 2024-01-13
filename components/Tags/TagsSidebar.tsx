@@ -4,33 +4,33 @@ import { useAtom, useAtomValue } from 'jotai';
 import { Edit, Settings } from 'lucide-react';
 
 import { Button } from '../ui/button';
-import { LabelDialog } from './LabelDialog';
+import { TagDialog } from './TagDialog';
 import {
-  deleteLabelAtom,
-  showLabelsSettingsAtom,
-  sortedLabelsAtom,
-  toggledLabelFilterAtom,
-  type ILabel,
+  deleteTagAtom,
+  showTagSettingsAtom,
+  sortedTagsAtom,
+  toggledTagFilterAtom,
+  type ITag,
 } from './state';
 
-export const LabelsSidebar = () => {
-  const [toggledLabelFilter, setToggledLabelFilter] = useAtom(toggledLabelFilterAtom);
-  const [, deleteLabel] = useAtom(deleteLabelAtom);
-  const [showSettings, setShowSettings] = useAtom(showLabelsSettingsAtom);
+export const TagsSidebar = () => {
+  const [toggledTagFilter, setToggledTagFilter] = useAtom(toggledTagFilterAtom);
+  const [, deleteTag] = useAtom(deleteTagAtom);
+  const [showSettings, setShowSettings] = useAtom(showTagSettingsAtom);
 
-  const labels = useAtomValue(sortedLabelsAtom);
-  const hasFilters = toggledLabelFilter.length > 0;
+  const tags = useAtomValue(sortedTagsAtom);
+  const hasFilters = toggledTagFilter.length > 0;
 
-  const toggleLabelFilter = (id: ILabel['uuid']) => {
-    if (toggledLabelFilter.includes(id)) {
-      setToggledLabelFilter((prev) => prev.filter((x) => x !== id));
+  const toggleTagFilter = (id: ITag['uuid']) => {
+    if (toggledTagFilter.includes(id)) {
+      setToggledTagFilter((prev) => prev.filter((x) => x !== id));
     } else {
-      setToggledLabelFilter((prev) => [...prev, id]);
+      setToggledTagFilter((prev) => [...prev, id]);
     }
   };
 
   const handleReset = () => {
-    setToggledLabelFilter([]);
+    setToggledTagFilter([]);
   };
 
   const toggleSettings = () => {
@@ -40,7 +40,7 @@ export const LabelsSidebar = () => {
   return (
     <>
       <div className="flex justify-between items-center mb-2">
-        <h2 className="text-lg font-semibold tracking-tight">Labels</h2>
+        <h2 className="text-lg font-semibold tracking-tight">Tags</h2>
         <Button
           variant="ghost"
           onClick={toggleSettings}
@@ -49,11 +49,11 @@ export const LabelsSidebar = () => {
         </Button>
       </div>
 
-      <LabelDialog />
+      <TagDialog />
 
       <div className="mt-2 mb-2 flex gap-2 items-center">
         <h3 className="text-sm font-semibold tracking-tight flex-shrink-0">Filter by:</h3>
-        <Badge variant="secondary">{toggledLabelFilter.length}</Badge>
+        <Badge variant="secondary">{toggledTagFilter.length}</Badge>
         {hasFilters && (
           <Button
             variant="link"
@@ -66,42 +66,42 @@ export const LabelsSidebar = () => {
         )}
       </div>
 
-      {labels.length > 0 ? (
+      {tags.length > 0 ? (
         <div className="flex flex-col gap-2">
-          {labels.map((label) => (
-            <div key={label.uuid}>
+          {tags.map((tag) => (
+            <div key={tag.uuid}>
               {showSettings ? (
                 <div className="flex gap-2 items-center">
-                  <LabelDialog label={label} onDelete={() => deleteLabel(label.uuid)}>
+                  <TagDialog tag={tag} onDelete={() => deleteTag(tag.uuid)}>
                     <Badge
                       className={cx(
                         'cursor-pointer py-1.5',
-                        hasFilters && !toggledLabelFilter.includes(label.uuid) && 'opacity-50'
+                        hasFilters && !toggledTagFilter.includes(tag.uuid) && 'opacity-50'
                       )}
-                      onClick={() => toggleLabelFilter(label.uuid)}>
-                      {label.title}
+                      onClick={() => toggleTagFilter(tag.uuid)}>
+                      {tag.title}
                       <Edit size={16} className="ml-1" />
                     </Badge>
-                  </LabelDialog>
+                  </TagDialog>
                 </div>
               ) : (
                 <Badge
                   className={cx(
                     'cursor-pointer py-1.5',
-                    hasFilters && !toggledLabelFilter.includes(label.uuid) && 'opacity-50',
+                    hasFilters && !toggledTagFilter.includes(tag.uuid) && 'opacity-50',
                     hasFilters &&
-                      toggledLabelFilter.includes(label.uuid) &&
+                      toggledTagFilter.includes(tag.uuid) &&
                       'bg-green-800 hover:bg-green-800/80'
                   )}
-                  onClick={() => toggleLabelFilter(label.uuid)}>
-                  {label.title}
+                  onClick={() => toggleTagFilter(tag.uuid)}>
+                  {tag.title}
                 </Badge>
               )}
             </div>
           ))}
         </div>
       ) : (
-        <div>Here you will see all the labels that can be used for filtering out content</div>
+        <div>Here you will see all the tags that can be used for filtering out content</div>
       )}
     </>
   );

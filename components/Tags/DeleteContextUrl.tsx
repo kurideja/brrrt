@@ -38,9 +38,9 @@ export const DeleteContextUrl = (props: Props) => {
           <AlertDialogTitle>Delete {urlParts}?</AlertDialogTitle>
           <AlertDialogDescription>
             {isEditMode
-              ? 'Once you submit the label dialog, this context URL will be erased.'
+              ? 'Once you submit the tag dialog, this context URL will be erased.'
               : `This action cannot be undone. This will permanently delete the context URL from this
-            label.`}
+            tag.`}
           </AlertDialogDescription>
         </AlertDialogHeader>
         <AlertDialogFooter>

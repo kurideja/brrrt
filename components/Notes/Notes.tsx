@@ -20,7 +20,7 @@ import {
   filteredNotesAtom,
   noteAtomFamily,
   selectedNoteAtom,
-  selectedNoteLabelsAtom,
+  selectedNoteTagsAtom,
   showNotesSettingsAtom,
 } from './state';
 
@@ -30,7 +30,7 @@ export const Notes = () => {
   const [_, addNote] = useAtom(addNoteAtom);
   const filteredNotes = useAtomValue(filteredNotesAtom);
   const [selectedNote, setSelectedNote] = useAtom(selectedNoteAtom);
-  const selectedNoteLabels = useAtomValue(selectedNoteLabelsAtom);
+  const selectedNoteTags = useAtomValue(selectedNoteTagsAtom);
   const [showSettings, setShowSettings] = useAtom(showNotesSettingsAtom);
   const [emblaRef, emblaApi] = useEmblaCarousel(emblaOptions);
 
@@ -148,11 +148,11 @@ export const Notes = () => {
         </Button>
       </div>
 
-      {!showSettings && selectedNoteLabels.length > 0 && (
+      {!showSettings && selectedNoteTags.length > 0 && (
         <div className="m-2 flex gap-1 flex-wrap">
-          {selectedNoteLabels.map((label) => (
-            <Badge key={label.uuid} variant="secondary">
-              {label.title}
+          {selectedNoteTags.map((tag) => (
+            <Badge key={tag.uuid} variant="secondary">
+              {tag.title}
             </Badge>
           ))}
         </div>

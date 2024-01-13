@@ -12,20 +12,20 @@ import {
 import { useAtomValue } from 'jotai';
 
 import { Button } from '../ui/button';
-import { labelClipsAtom, labelNotesAtom, labelTodosAtom } from './relations';
-import { labelAtomFamily, type ILabel } from './state';
+import { tagClipsAtom, tagNotesAtom, tagTodosAtom } from './relations';
+import { tagAtomFamily, type ITag } from './state';
 
 interface Props {
   onConfirm: () => void;
-  uuid: ILabel['uuid'];
+  uuid: ITag['uuid'];
 }
 
-export const DeleteLabel = (props: Props) => {
+export const DeleteTag = (props: Props) => {
   const { onConfirm, uuid } = props;
-  const { title } = useAtomValue(labelAtomFamily({ uuid } as ILabel));
-  const labelNotes = useAtomValue(labelNotesAtom);
-  const labelClips = useAtomValue(labelClipsAtom);
-  const labelTodos = useAtomValue(labelTodosAtom);
+  const { title } = useAtomValue(tagAtomFamily({ uuid } as ITag));
+  const tagNotes = useAtomValue(tagNotesAtom);
+  const tagClips = useAtomValue(tagClipsAtom);
+  const tagTodos = useAtomValue(tagTodosAtom);
 
   return (
     <AlertDialog>
@@ -35,16 +35,16 @@ export const DeleteLabel = (props: Props) => {
       <AlertDialogContent>
         <AlertDialogHeader>
           <AlertDialogTitle>
-            Delete label <span className="font-bold">{title}</span>?
+            Delete tag <span className="font-bold">{title}</span>?
           </AlertDialogTitle>
           <AlertDialogDescription>This action cannot be undone.</AlertDialogDescription>
           <p className="text-sm text-muted-foreground">
-            Label <span className="font-bold">{title}</span> is still used in:
+            Tag <span className="font-bold">{title}</span> is still used in:
           </p>
           <ul className="text-muted-foreground">
-            <li>{labelNotes.length} note(s)</li>
-            <li>{labelClips.length} clip(s)</li>
-            <li>{labelTodos.length} todo(s)</li>
+            <li>{tagNotes.length} note(s)</li>
+            <li>{tagClips.length} clip(s)</li>
+            <li>{tagTodos.length} todo(s)</li>
           </ul>
         </AlertDialogHeader>
         <AlertDialogFooter>

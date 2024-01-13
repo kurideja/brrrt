@@ -2,15 +2,15 @@ import { atomWithInitStorage } from '@/utils/jotai';
 import { atom, type Atom } from 'jotai';
 import { atomFamily, RESET } from 'jotai/utils';
 
-import { clipLabelsAtomFamily, createFilteredAtom, labelClipsAtom } from '../Tags/relations';
 import { appConfigAtom } from '../state';
+import { clipTagsAtomFamily, createFilteredAtom, tagClipsAtom } from '../Tags/relations';
 
 const fromStorage = typeof localStorage !== 'undefined' ? localStorage.getItem('clips') : null;
 const initialClips = fromStorage ? JSON.parse(fromStorage) : [];
 
 export const clipsAtom = atomWithInitStorage<IClip['uuid'][]>('clips', initialClips);
 
-export const filteredClipsAtom = createFilteredAtom(clipsAtom, labelClipsAtom);
+export const filteredClipsAtom = createFilteredAtom(clipsAtom, tagClipsAtom);
 
 export interface IClip {
   title: string;
@@ -41,7 +41,7 @@ export const showTransparencyHintAtom = atom((get) => {
 
 export const deleteClipAtom = atom(null, (_, set, update: IClip['uuid']) => {
   set(clipsAtom, (prev) => prev.filter((prevId) => prevId !== update));
-  set(clipLabelsAtomFamily(update), []);
+  set(clipTagsAtomFamily(update), []);
   set(clipAtomFamily({ uuid: update } as IClip), RESET);
   clipAtomFamily.remove({ uuid: update } as IClip);
 });
@@ -52,7 +52,7 @@ export const updateClipAtom = atom(null, (_, set, update: IClip) => {
 
 export const clipDialogDefaulValuesAtomFamily = atomFamily<
   IClip['uuid'] | undefined,
-  Atom<IClip & { labels: string[] }>
+  Atom<IClip & { tags: string[] }>
 >((id?: IClip['uuid']) => {
   if (!id) {
     return atom(() => ({
@@ -61,12 +61,12 @@ export const clipDialogDefaulValuesAtomFamily = atomFamily<
       uuid: '',
       asLink: false,
       newTab: false,
-      labels: [],
+      tags: [],
     }));
   }
 
   return atom((get) => {
-    const labels = get(clipLabelsAtomFamily(id));
-    return { ...get(clipAtomFamily({ uuid: id } as IClip)), labels };
+    const tags = get(clipTagsAtomFamily(id));
+    return { ...get(clipAtomFamily({ uuid: id } as IClip)), tags };
   });
 });

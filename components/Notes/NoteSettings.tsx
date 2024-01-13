@@ -3,9 +3,9 @@ import { Label } from '@/components/ui/label';
 import { useAtom } from 'jotai';
 import { useCallback, type ChangeEventHandler } from 'react';
 
-import { LabelSelector } from '../Tags/LabelSelector';
-import { noteLabelsAtomFamily } from '../Tags/relations';
-import type { ILabel } from '../Tags/state';
+import { noteTagsAtomFamily } from '../Tags/relations';
+import type { ITag } from '../Tags/state';
+import { TagSelector } from '../Tags/TagSelector';
 import { DeleteNote } from './DeleteNote';
 import { noteAtomFamily } from './state';
 import { useNoteTitle } from './useNoteTitle';
@@ -17,7 +17,7 @@ interface Props {
 export const NoteSettings = (props: Props) => {
   const { noteId } = props;
   const [note, setNote] = useAtom(noteAtomFamily({ uuid: noteId }));
-  const [noteLabels, setNoteLabels] = useAtom(noteLabelsAtomFamily(noteId));
+  const [noteTags, setNoteTags] = useAtom(noteTagsAtomFamily(noteId));
   const title = useNoteTitle(noteId);
 
   const onTitleChange: ChangeEventHandler<HTMLInputElement> = useCallback(
@@ -27,8 +27,8 @@ export const NoteSettings = (props: Props) => {
     [setNote]
   );
 
-  const handleLabelSelection = (labels: ILabel['uuid'][]) => {
-    setNoteLabels(labels);
+  const handleTagSelection = (tags: ITag['uuid'][]) => {
+    setNoteTags(tags);
   };
 
   const inputId = `note-${note.uuid}-title-input`;
@@ -41,7 +41,7 @@ export const NoteSettings = (props: Props) => {
         <DeleteNote noteId={noteId} />
       </div>
       <div>
-        <LabelSelector onChange={handleLabelSelection} initialValue={noteLabels} />
+        <TagSelector onChange={handleTagSelection} initialValue={noteTags} />
       </div>
     </div>
   );

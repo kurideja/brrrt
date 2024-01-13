@@ -30,24 +30,24 @@ import { z } from 'zod';
 
 import { tabUrlAtom } from '../state';
 import { DeleteContextUrl } from './DeleteContextUrl';
-import { DeleteLabel } from './DeleteLabel';
-import { LabelContextUrlSuggestion } from './LabelContextUrlSuggestion';
-import { labelAtomFamily, labelIdsAtom, labelsAtom, updateLabelAtom, type ILabel } from './state';
+import { DeleteTag } from './DeleteTag';
+import { tagAtomFamily, tagIdsAtom, tagsAtom, updateTagAtom, type ITag } from './state';
+import { TagContextUrlSuggestion } from './TagContextUrlSuggestion';
 
 type Props = {
   children?: React.ReactElement;
   title?: string;
 } & (
-  | { label: ILabel; onDelete: () => void; onCreated?: never }
-  | { label?: undefined; onCreated?: (labelId: ILabel['uuid']) => void; onDelete?: never }
+  | { tag: ITag; onDelete: () => void; onCreated?: never }
+  | { tag?: undefined; onCreated?: (id: ITag['uuid']) => void; onDelete?: never }
 );
 
-export const LabelDialog = (props: Props) => {
-  const { title, onCreated, onDelete, children, label } = props;
+export const TagDialog = (props: Props) => {
+  const { title, onCreated, onDelete, children, tag } = props;
   const tabUrl = useAtomValue(tabUrlAtom);
-  const [_, setLabelIds] = useAtom(labelIdsAtom);
-  const [_val, updateLabel] = useAtom(updateLabelAtom);
-  const labels = useAtomValue(labelsAtom);
+  const [_, setTagIds] = useAtom(tagIdsAtom);
+  const [_val, updateTag] = useAtom(updateTagAtom);
+  const tags = useAtomValue(tagsAtom);
   const [open, setOpen] = useState(false);
 
   const formSchema = useMemo(
@@ -60,16 +60,16 @@ export const LabelDialog = (props: Props) => {
           .min(1)
           .refine(
             (title) => {
-              if (label) {
+              if (tag) {
                 return true;
               }
 
-              return labels
+              return tags
                 .map(({ title }) => title?.toLocaleLowerCase())
                 .every((existingTitle) => existingTitle !== title);
             },
             {
-              message: 'Label with this title already exists.',
+              message: 'Tag with this title already exists.',
             }
           ),
         context: z.array(
@@ -81,7 +81,7 @@ export const LabelDialog = (props: Props) => {
           })
         ),
       }),
-    [label, labels]
+    [tag, tags]
   );
 
   type FormValues = z.infer<typeof formSchema>;
@@ -107,17 +107,17 @@ export const LabelDialog = (props: Props) => {
   const onSubmit = (data: FormValues) => {
     const { title = '', context } = data;
 
-    if (label) {
-      updateLabel({ ...label, title, context });
+    if (tag) {
+      updateTag({ ...tag, title, context });
     } else {
       const uuid = nanoid();
-      labelAtomFamily({ uuid, title, context });
-      setLabelIds((prev) => [...prev, uuid]);
+      tagAtomFamily({ uuid, title, context });
+      setTagIds((prev) => [...prev, uuid]);
       onCreated && onCreated(uuid);
     }
 
     setOpen(false);
-    toast(`Label ${title} saved!`);
+    toast(`Tag ${title} saved!`);
   };
 
   const deleteContextUrl = (index: number) => {
@@ -137,15 +137,15 @@ export const LabelDialog = (props: Props) => {
   };
 
   useEffect(() => {
-    if (label && !open) {
-      form.reset(label);
+    if (tag && !open) {
+      form.reset(tag);
     }
-  }, [form, label, open, replace]);
+  }, [form, tag, open, replace]);
 
   const onOpenChange = (isOpen: boolean) => {
     setOpen(isOpen);
 
-    if (!label) {
+    if (!tag) {
       form.reset();
 
       if (title) {
@@ -168,14 +168,14 @@ export const LabelDialog = (props: Props) => {
             React.cloneElement(children, { onClick: () => setOpen(true) })
           ) : (
             <Button variant="outline" onClick={() => setOpen(true)}>
-              Create new label {title ? <strong className="font-bold">&nbsp;{title}</strong> : ''}
+              Create new tag {title ? <strong className="font-bold">&nbsp;{title}</strong> : ''}
             </Button>
           )}
         </DialogTrigger>
       </div>
       <DialogContent className="max-w-3xl">
         <DialogHeader>
-          <DialogTitle>{label ? 'Edit label' : 'Create a new label'}</DialogTitle>
+          <DialogTitle>{tag ? 'Edit tag' : 'Create a new tag'}</DialogTitle>
         </DialogHeader>
         <Form {...form}>
           <form className="space-y-8 flex flex-col">
@@ -212,8 +212,8 @@ export const LabelDialog = (props: Props) => {
                   <AlertDescription className="space-y-4">
                     <div>
                       With the <strong className="font-bold">Brrrt</strong> side panel active, items
-                      labeled in relation to the current URL receive priority. This prioritization
-                      is based on matching the URL&#39;s host, port, and pathname.
+                      tagged in relation to the current URL receive priority. This prioritization is
+                      based on matching the URL&#39;s host, port, and pathname.
                     </div>
                   </AlertDescription>
                 </Alert>
@@ -268,7 +268,7 @@ export const LabelDialog = (props: Props) => {
                         key={`delete-${field.id}`}
                         onConfirm={() => deleteContextUrl(index)}
                         url={form.getValues('context')[index]}
-                        isEditMode={Boolean(label)}
+                        isEditMode={Boolean(tag)}
                       />
                     </div>
                   </div>
@@ -276,7 +276,7 @@ export const LabelDialog = (props: Props) => {
               })}
             </div>
 
-            <LabelContextUrlSuggestion handleSuggestion={addCurrentContextUrl} />
+            <TagContextUrlSuggestion handleSuggestion={addCurrentContextUrl} />
 
             <Button type="button" onClick={addContextUrl}>
               Add context URL
@@ -292,7 +292,7 @@ export const LabelDialog = (props: Props) => {
                 Save
               </Button>
 
-              {label && <DeleteLabel uuid={label.uuid} onConfirm={onDelete} />}
+              {tag && <DeleteTag uuid={tag.uuid} onConfirm={onDelete} />}
             </DialogFooter>
           </form>
         </Form>

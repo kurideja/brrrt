@@ -13,53 +13,53 @@ import { ArrowDown, X } from 'lucide-react';
 import { memo, useEffect, useState } from 'react';
 
 import { formatContextUrl } from './formatContextUrl';
-import { LabelDialog } from './LabelDialog';
 import {
-  labelIdsAtom,
-  labelSelectorDropdownItemsAtom,
-  labelSelectorEmptyStateTypeAtom,
-  labelSelectorQueryAtom,
-  selectedLabelIdsAtom,
-  selectedLabelsAtom,
+  selectedTagIdsAtom,
+  selectedTagsAtom,
+  tagIdsAtom,
+  tagSelectorDropdownItemsAtom,
+  tagSelectorEmptyStateTypeAtom,
+  tagSelectorQueryAtom,
 } from './state';
+import { TagDialog } from './TagDialog';
 
 interface Props {
-  onChange: (labelIds: string[]) => void;
+  onChange: (ids: string[]) => void;
   initialValue: string[];
 }
 
-export const LabelSelector = memo((props: Props) => {
+export const TagSelector = memo((props: Props) => {
   const { onChange, initialValue } = props;
   const [store] = useState(createStore());
-  const [inputValue, setInputValue] = useAtom(labelSelectorQueryAtom, { store });
-  const [selectedLabelIds, setSelectedLabelIds] = useAtom(selectedLabelIdsAtom, { store });
-  const selectedLabels = useAtomValue(selectedLabelsAtom, { store });
-  const dropdownItems = useAtomValue(labelSelectorDropdownItemsAtom, { store });
-  const labelSelectorEmptyStateType = useAtomValue(labelSelectorEmptyStateTypeAtom, { store });
-  const globalLabelIds = useAtomValue(labelIdsAtom);
-  const [, setLabelIds] = useAtom(labelIdsAtom, { store });
+  const [inputValue, setInputValue] = useAtom(tagSelectorQueryAtom, { store });
+  const [selectedTagIds, setSelectedTagIds] = useAtom(selectedTagIdsAtom, { store });
+  const selectedTags = useAtomValue(selectedTagsAtom, { store });
+  const dropdownItems = useAtomValue(tagSelectorDropdownItemsAtom, { store });
+  const tagSelectorEmptyStateType = useAtomValue(tagSelectorEmptyStateTypeAtom, { store });
+  const globalTagIds = useAtomValue(tagIdsAtom);
+  const [, setTagIds] = useAtom(tagIdsAtom, { store });
 
   useEffect(() => {
     // Poor man's state syncing
-    setLabelIds([...globalLabelIds]);
-  }, [globalLabelIds, setLabelIds]);
+    setTagIds([...globalTagIds]);
+  }, [globalTagIds, setTagIds]);
 
   useEffect(() => {
-    setSelectedLabelIds(initialValue);
+    setSelectedTagIds(initialValue);
 
     return () => {
-      setSelectedLabelIds(RESET);
+      setSelectedTagIds(RESET);
       setInputValue(RESET);
     };
-  }, [initialValue, setInputValue, setSelectedLabelIds]);
+  }, [initialValue, setInputValue, setSelectedTagIds]);
 
   const handleSelectedItems = (items: string[]) => {
-    setSelectedLabelIds(items);
+    setSelectedTagIds(items);
     onChange(items);
   };
 
   const { getSelectedItemProps, getDropdownProps, removeSelectedItem } = useMultipleSelection({
-    selectedItems: selectedLabelIds,
+    selectedItems: selectedTagIds,
     onStateChange({ selectedItems: newSelectedItems, type }) {
       switch (type) {
         case useMultipleSelection.stateChangeTypes.SelectedItemKeyDownBackspace:
@@ -109,7 +109,7 @@ export const LabelSelector = memo((props: Props) => {
         case useCombobox.stateChangeTypes.ItemClick:
         case useCombobox.stateChangeTypes.InputBlur:
           if (newSelectedItem) {
-            handleSelectedItems([...selectedLabelIds, newSelectedItem.uuid]);
+            handleSelectedItems([...selectedTagIds, newSelectedItem.uuid]);
             setInputValue('');
           }
           break;
@@ -122,17 +122,17 @@ export const LabelSelector = memo((props: Props) => {
     },
   });
 
-  const onLabelCreated = (labelId: string) => {
-    handleSelectedItems([...selectedLabelIds, labelId]);
+  const onTagCreated = (tagId: string) => {
+    handleSelectedItems([...selectedTagIds, tagId]);
     setInputValue('');
   };
 
   return (
     <div className="flex flex-col gap-2">
-      <Label htmlFor={getInputProps().id}>Labels</Label>
-      {selectedLabels.length > 0 && (
+      <Label htmlFor={getInputProps().id}>Tags</Label>
+      {selectedTags.length > 0 && (
         <div className="flex flex-row flex-wrap gap-1">
-          {selectedLabels.map(function renderSelectedItem(selectedItemForRender, index) {
+          {selectedTags.map(function renderSelectedItem(selectedItemForRender, index) {
             return (
               <Badge
                 key={`selected-item-${index}`}
@@ -160,7 +160,7 @@ export const LabelSelector = memo((props: Props) => {
         <PopoverAnchor>
           <div className="flex gap-2 grow relative">
             <Input
-              placeholder="Select labels"
+              placeholder="Select tags"
               className="w-full"
               {...getInputProps(getDropdownProps({ preventKeyAction: isOpen }))}
             />
@@ -201,19 +201,19 @@ export const LabelSelector = memo((props: Props) => {
 
       {dropdownItems.length === 0 && (
         <div className="flex flex-col gap-2">
-          {labelSelectorEmptyStateType === 'duplicate' && (
-            <span>{`You've already selected a label with this title.`}</span>
+          {tagSelectorEmptyStateType === 'duplicate' && (
+            <span>{`You've already selected a tag with this title.`}</span>
           )}
-          {labelSelectorEmptyStateType === 'suggestion' && (
+          {tagSelectorEmptyStateType === 'suggestion' && (
             <span>
-              Label <span className="font-bold">{inputValue}</span> does not exist.
+              Tag <span className="font-bold">{inputValue}</span> does not exist.
             </span>
           )}
-          {labelSelectorEmptyStateType === 'empty' && <span>Missing labels?</span>}
+          {tagSelectorEmptyStateType === 'empty' && <span>Missing tags?</span>}
 
-          <LabelDialog
-            title={labelSelectorEmptyStateType === 'suggestion' ? inputValue : ''}
-            onCreated={onLabelCreated}
+          <TagDialog
+            title={tagSelectorEmptyStateType === 'suggestion' ? inputValue : ''}
+            onCreated={onTagCreated}
           />
         </div>
       )}
@@ -221,4 +221,4 @@ export const LabelSelector = memo((props: Props) => {
   );
 });
 
-LabelSelector.displayName = 'LabelSelector';
+TagSelector.displayName = 'TagSelector';

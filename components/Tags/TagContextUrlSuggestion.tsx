@@ -7,7 +7,7 @@ interface Props {
   handleSuggestion: () => void;
 }
 
-export const LabelContextUrlSuggestion = (props: Props) => {
+export const TagContextUrlSuggestion = (props: Props) => {
   const { handleSuggestion } = props;
   const tabUrl = useAtomValue(tabUrlAtom);
   const compactTabUrl = useAtomValue(compactTabUrlAtom);

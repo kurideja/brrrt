@@ -17,9 +17,9 @@ import { useForm } from 'react-hook-form';
 import { toast } from 'sonner';
 import { z } from 'zod';
 
-import { LabelSelector } from '../Tags/LabelSelector';
-import { clipLabelsAtomFamily } from '../Tags/relations';
-import { globalLabelFilterAtom } from '../Tags/state';
+import { clipTagsAtomFamily } from '../Tags/relations';
+import { globalTagFilterAtom } from '../Tags/state';
+import { TagSelector } from '../Tags/TagSelector';
 import { Button } from '../ui/button';
 import {
   FormControl,
@@ -47,7 +47,7 @@ const formSchema = z.object({
       required_error: 'required',
     })
     .min(1, '☝🏻 missing something here?'),
-  labels: z.array(z.string()),
+  tags: z.array(z.string()),
   asLink: z.boolean(),
   newTab: z.boolean(),
 });
@@ -61,15 +61,15 @@ type Props = { children?: React.ReactElement } & (
 
 export const ClipDialog = (props: Props) => {
   const { children, clipId, onDelete } = props;
-  const [labelIds, setLabelIds] = useState<string[]>([]);
+  const [tagIds, setTagIds] = useState<string[]>([]);
   const [clips, setClips] = useAtom(clipsAtom);
   const [uuid, setUuid] = useState(nanoid());
-  const filterLabels = useAtomValue(globalLabelFilterAtom);
-  const [labels, setLabels] = useAtom(clipLabelsAtomFamily(clipId || uuid));
+  const filterTags = useAtomValue(globalTagFilterAtom);
+  const [tags, setTags] = useAtom(clipTagsAtomFamily(clipId || uuid));
   const [open, setOpen] = useState(false);
   const [, updateClip] = useAtom(updateClipAtom);
   const isEdit = Boolean(clipId);
-  const isCreatingLabelInFilteredContext = !isEdit && filterLabels.length > 0;
+  const isCreatingClipInFilteredContext = !isEdit && filterTags.length > 0;
   const defaultValues = useAtomValue(clipDialogDefaulValuesAtomFamily(clipId));
 
   const form = useForm<z.infer<typeof formSchema>>({
@@ -78,13 +78,13 @@ export const ClipDialog = (props: Props) => {
     mode: 'all',
   });
 
-  const initialLabels = isCreatingLabelInFilteredContext ? filterLabels : labels;
+  const initialTags = isCreatingClipInFilteredContext ? filterTags : tags;
 
   useEffect(() => {
-    if (isCreatingLabelInFilteredContext) {
-      setLabelIds(initialLabels);
+    if (isCreatingClipInFilteredContext) {
+      setTagIds(initialTags);
     }
-  }, [initialLabels, isCreatingLabelInFilteredContext]);
+  }, [initialTags, isCreatingClipInFilteredContext]);
 
   const { asLink } = form.watch();
 
@@ -101,10 +101,10 @@ export const ClipDialog = (props: Props) => {
   const onSubmit = (data: FormValues) => {
     if (clipId) {
       updateClip({ ...data, uuid: clipId });
-      setLabels(labelIds);
+      setTags(tagIds);
     } else {
       clipAtomFamily({ ...data, title: data.title || data.value, uuid });
-      setLabels(labelIds);
+      setTags(tagIds);
       setClips([...clips, uuid]);
       // Reset uuid for another new clip
       setUuid(nanoid());
@@ -131,8 +131,8 @@ export const ClipDialog = (props: Props) => {
     }
   };
 
-  const onLabelSelection = useCallback((labelIds: string[]) => {
-    setLabelIds(labelIds);
+  const onTagSelection = useCallback((ids: string[]) => {
+    setTagIds(ids);
   }, []);
 
   const handleDeleteClip = () => {
@@ -171,7 +171,7 @@ export const ClipDialog = (props: Props) => {
                   <FormItem>
                     <FormLabel>Title</FormLabel>
                     <FormControl>
-                      <Input placeholder="Label" autoComplete="off" {...field} autoFocus />
+                      <Input placeholder="Title" autoComplete="off" {...field} autoFocus />
                     </FormControl>
                     <FormDescription>{"So what's so important about this?"}</FormDescription>
                     <FormMessage />
@@ -238,7 +238,7 @@ export const ClipDialog = (props: Props) => {
                 />
               </div>
 
-              <LabelSelector onChange={onLabelSelection} initialValue={initialLabels} />
+              <TagSelector onChange={onTagSelection} initialValue={initialTags} />
 
               <div className="flex justify-between space-x-2">
                 <Button type="submit" disabled={!isValid}>

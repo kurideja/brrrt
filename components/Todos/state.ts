@@ -2,7 +2,7 @@ import { atomWithInitStorage } from '@/utils/jotai';
 import { atom } from 'jotai';
 import { atomFamily, RESET } from 'jotai/utils';
 
-import { todoLabelsAtomFamily } from '../Tags/relations';
+import { todoTagsAtomFamily } from '../Tags/relations';
 
 export interface ITodo {
   uuid: string;
@@ -39,6 +39,6 @@ export const isTransparentTodoAtom = atom(false);
 export const deleteTodoAtom = atom(null, (_, set, update: ITodo['uuid']) => {
   set(todosAtom, (prev) => prev.filter((prevId) => prevId !== update));
   set(todoAtomFamily({ uuid: update } as ITodo), RESET);
-  set(todoLabelsAtomFamily(update), []);
+  set(todoTagsAtomFamily(update), []);
   todoAtomFamily.remove({ uuid: update } as ITodo);
 });

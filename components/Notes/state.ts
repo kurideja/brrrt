@@ -3,8 +3,8 @@ import { atom } from 'jotai';
 import { atomFamily, atomWithReset, RESET } from 'jotai/utils';
 import { nanoid } from 'nanoid';
 
-import { createFilteredAtom, labelNotesAtom, noteLabelsAtomFamily } from '../Tags/relations';
-import { globalLabelFilterAtom, labelAtomFamily, type ILabel } from '../Tags/state';
+import { createFilteredAtom, tagNotesAtom, noteTagsAtomFamily } from '../Tags/relations';
+import { globalTagFilterAtom, tagAtomFamily, type ITag } from '../Tags/state';
 
 export interface INote {
   uuid: string;
@@ -75,19 +75,19 @@ export const noteFilterMaxDistanceAtom = atom((get) => {
   return maxDistance;
 });
 
-export const selectedNoteLabelsAtom = atom((get) => {
+export const selectedNoteTagsAtom = atom((get) => {
   const selectedNote = get(selectedNoteAtom);
 
   if (!selectedNote) {
     return [];
   }
 
-  const labelIds = get(noteLabelsAtomFamily(selectedNote.uuid));
+  const tagIds = get(noteTagsAtomFamily(selectedNote.uuid));
 
-  return labelIds.map((uuid) => get(labelAtomFamily({ uuid } as ILabel)));
+  return tagIds.map((uuid) => get(tagAtomFamily({ uuid } as ITag)));
 });
 
-export const filteredNotesAtom = createFilteredAtom(notesAtom, labelNotesAtom);
+export const filteredNotesAtom = createFilteredAtom(notesAtom, tagNotesAtom);
 
 export const comboboxNotesAtom = atom((get) => {
   const allNotes = get(notesAtom);
@@ -101,14 +101,14 @@ export const comboboxNotesAtom = atom((get) => {
 });
 
 export const addNoteAtom = atom(null, (get, set, update: INote['uuid']) => {
-  const filterLabels = get(globalLabelFilterAtom);
+  const filterTags = get(globalTagFilterAtom);
 
   set(notesAtom, (prev) => [...prev, update]);
 
-  if (filterLabels.length > 0) {
+  if (filterTags.length > 0) {
     // Assume user wants to have a new note for the filtered context
     // This relation setting also makes the new note visible immediatelly after creation
-    set(noteLabelsAtomFamily(update), filterLabels);
+    set(noteTagsAtomFamily(update), filterTags);
   }
 });
 
@@ -124,6 +124,6 @@ export const deleteNoteAtom = atom(null, (get, set, update: INote['uuid']) => {
   });
 
   set(noteAtomFamily({ uuid: update }), RESET);
-  set(noteLabelsAtomFamily(update), []);
+  set(noteTagsAtomFamily(update), []);
   noteAtomFamily.remove({ uuid: update });
 });

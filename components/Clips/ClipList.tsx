@@ -1,7 +1,7 @@
 import { useAtomValue } from 'jotai';
 import { Plus } from 'lucide-react';
 
-import { globalLabelFilterAtom } from '../Tags/state';
+import { globalTagFilterAtom } from '../Tags/state';
 import { globalStore, isSidePanelAtom } from '../state';
 import { Button } from '../ui/button';
 import { Clip } from './Clip';
@@ -10,7 +10,7 @@ import { filteredClipsAtom } from './state';
 
 export const ClipList = () => {
   const clips = useAtomValue(filteredClipsAtom);
-  const filters = useAtomValue(globalLabelFilterAtom);
+  const filters = useAtomValue(globalTagFilterAtom);
   const isSidePanel = useAtomValue(isSidePanelAtom, { store: globalStore });
 
   return (
