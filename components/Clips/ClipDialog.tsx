@@ -17,9 +17,9 @@ import { useForm } from 'react-hook-form';
 import { toast } from 'sonner';
 import { z } from 'zod';
 
-import { LabelSelector } from '../Labels/LabelSelector';
-import { clipLabelsAtomFamily } from '../Labels/relations';
-import { globalLabelFilterAtom } from '../Labels/state';
+import { LabelSelector } from '../Tags/LabelSelector';
+import { clipLabelsAtomFamily } from '../Tags/relations';
+import { globalLabelFilterAtom } from '../Tags/state';
 import { Button } from '../ui/button';
 import {
   FormControl,

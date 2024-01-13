@@ -3,9 +3,9 @@ import { Label } from '@/components/ui/label';
 import { useAtom } from 'jotai';
 import { useCallback, type ChangeEventHandler } from 'react';
 
-import { LabelSelector } from '../Labels/LabelSelector';
-import { noteLabelsAtomFamily } from '../Labels/relations';
-import type { ILabel } from '../Labels/state';
+import { LabelSelector } from '../Tags/LabelSelector';
+import { noteLabelsAtomFamily } from '../Tags/relations';
+import type { ILabel } from '../Tags/state';
 import { DeleteNote } from './DeleteNote';
 import { noteAtomFamily } from './state';
 import { useNoteTitle } from './useNoteTitle';

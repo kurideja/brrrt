@@ -2,7 +2,7 @@ import { atomWithInitStorage } from '@/utils/jotai';
 import { atom } from 'jotai';
 import { atomFamily, RESET } from 'jotai/utils';
 
-import { todoLabelsAtomFamily } from '../Labels/relations';
+import { todoLabelsAtomFamily } from '../Tags/relations';
 
 export interface ITodo {
   uuid: string;

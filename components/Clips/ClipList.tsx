@@ -1,7 +1,7 @@
 import { useAtomValue } from 'jotai';
 import { Plus } from 'lucide-react';
 
-import { globalLabelFilterAtom } from '../Labels/state';
+import { globalLabelFilterAtom } from '../Tags/state';
 import { globalStore, isSidePanelAtom } from '../state';
 import { Button } from '../ui/button';
 import { Clip } from './Clip';

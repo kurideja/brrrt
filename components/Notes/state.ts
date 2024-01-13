@@ -3,8 +3,8 @@ import { atom } from 'jotai';
 import { atomFamily, atomWithReset, RESET } from 'jotai/utils';
 import { nanoid } from 'nanoid';
 
-import { createFilteredAtom, labelNotesAtom, noteLabelsAtomFamily } from '../Labels/relations';
-import { globalLabelFilterAtom, labelAtomFamily, type ILabel } from '../Labels/state';
+import { createFilteredAtom, labelNotesAtom, noteLabelsAtomFamily } from '../Tags/relations';
+import { globalLabelFilterAtom, labelAtomFamily, type ILabel } from '../Tags/state';
 
 export interface INote {
   uuid: string;

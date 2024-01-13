@@ -2,7 +2,7 @@ import { atomWithInitStorage } from '@/utils/jotai';
 import { atom, type Atom } from 'jotai';
 import { atomFamily, RESET } from 'jotai/utils';
 
-import { clipLabelsAtomFamily, createFilteredAtom, labelClipsAtom } from '../Labels/relations';
+import { clipLabelsAtomFamily, createFilteredAtom, labelClipsAtom } from '../Tags/relations';
 import { appConfigAtom } from '../state';
 
 const fromStorage = typeof localStorage !== 'undefined' ? localStorage.getItem('clips') : null;
