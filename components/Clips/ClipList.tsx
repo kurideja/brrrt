@@ -1,8 +1,8 @@
 import { useAtomValue } from 'jotai';
 import { Plus } from 'lucide-react';
 
-import { globalTagFilterAtom } from '../Tags/state';
 import { globalStore, isSidePanelAtom } from '../state';
+import { globalTagFilterAtom } from '../Tags/state';
 import { Button } from '../ui/button';
 import { Clip } from './Clip';
 import { ClipDialog } from './ClipDialog';

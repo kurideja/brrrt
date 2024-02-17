@@ -4,7 +4,6 @@ import { useAtom, useAtomValue } from 'jotai';
 import { Edit, Settings } from 'lucide-react';
 
 import { Button } from '../ui/button';
-import { TagDialog } from './TagDialog';
 import {
   deleteTagAtom,
   showTagSettingsAtom,
@@ -12,6 +11,7 @@ import {
   toggledTagFilterAtom,
   type ITag,
 } from './state';
+import { TagDialog } from './TagDialog';
 
 export const TagsSidebar = () => {
   const [toggledTagFilter, setToggledTagFilter] = useAtom(toggledTagFilterAtom);

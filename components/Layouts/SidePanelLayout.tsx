@@ -1,6 +1,6 @@
 import { Clipboard } from '../Clips/Clipboard';
-import { SidePanelLabels } from '../Tags/SidePanelLabels';
 import { Notes } from '../Notes/Notes';
+import { SidePanelLabels } from '../Tags/SidePanelLabels';
 
 export const SidePanelLayout = () => {
   return (

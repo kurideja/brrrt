@@ -28,27 +28,28 @@ import { useFieldArray, useForm } from 'react-hook-form';
 import { toast } from 'sonner';
 import { z } from 'zod';
 
-import { tabUrlAtom } from '../state';
-import { DeleteContextUrl } from './DeleteContextUrl';
 import { DeleteTag } from './DeleteTag';
+import { DeleteTagRule } from './DeleteTagRule';
+import { TagMatchingRuleSchema } from './schema';
 import { tagAtomFamily, tagIdsAtom, tagsAtom, updateTagAtom, type ITag } from './state';
-import { TagContextUrlSuggestion } from './TagContextUrlSuggestion';
+import { TagRule } from './TagRule';
 
 type Props = {
   children?: React.ReactElement;
   title?: string;
+  // for testing storybook
+  open?: boolean;
 } & (
   | { tag: ITag; onDelete: () => void; onCreated?: never }
   | { tag?: undefined; onCreated?: (id: ITag['uuid']) => void; onDelete?: never }
 );
 
 export const TagDialog = (props: Props) => {
-  const { title, onCreated, onDelete, children, tag } = props;
-  const tabUrl = useAtomValue(tabUrlAtom);
+  const { title, onCreated, onDelete, children, tag, open: initialOpen = false } = props;
   const [_, setTagIds] = useAtom(tagIdsAtom);
   const [_val, updateTag] = useAtom(updateTagAtom);
   const tags = useAtomValue(tagsAtom);
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useState(initialOpen);
 
   const formSchema = useMemo(
     () =>
@@ -72,14 +73,7 @@ export const TagDialog = (props: Props) => {
               message: 'Tag with this title already exists.',
             }
           ),
-        context: z.array(
-          z.object({
-            host: z.string(),
-            port: z.string(),
-            pathname: z.string(),
-            uuid: z.string(),
-          })
-        ),
+        rules: z.array(TagMatchingRuleSchema),
       }),
     [tag, tags]
   );
@@ -89,29 +83,28 @@ export const TagDialog = (props: Props) => {
     resolver: zodResolver(formSchema),
     defaultValues: {
       title: '',
-      context: [],
+      rules: [],
     },
     mode: 'onChange',
   });
 
   const { fields, append, remove, replace } = useFieldArray({
     control: form.control,
-    name: 'context',
+    name: 'rules',
   });
 
   const {
     formState: { isValid },
-    setValue,
   } = form;
 
   const onSubmit = (data: FormValues) => {
-    const { title = '', context } = data;
+    const { title = '', rules } = data;
 
     if (tag) {
-      updateTag({ ...tag, title, context });
+      updateTag({ ...tag, title, rules });
     } else {
       const uuid = nanoid();
-      tagAtomFamily({ uuid, title, context });
+      tagAtomFamily({ uuid, title, rules });
       setTagIds((prev) => [...prev, uuid]);
       onCreated && onCreated(uuid);
     }
@@ -120,20 +113,12 @@ export const TagDialog = (props: Props) => {
     toast(`Tag ${title} saved!`);
   };
 
-  const deleteContextUrl = (index: number) => {
+  const deleteTagRule = (index: number) => {
     remove(index);
   };
 
-  const addContextUrl = () => {
-    append({ host: '', port: '', pathname: '', uuid: nanoid() });
-  };
-
-  const addCurrentContextUrl = () => {
-    append({ host: '', port: '', pathname: '', uuid: nanoid() });
-    const { host, port, pathname } = new URL(tabUrl);
-    setValue(`context.${fields.length}.host`, host);
-    setValue(`context.${fields.length}.port`, port);
-    setValue(`context.${fields.length}.pathname`, pathname);
+  const addTagRule = () => {
+    append(TagMatchingRuleSchema.parse({}));
   };
 
   useEffect(() => {
@@ -193,93 +178,49 @@ export const TagDialog = (props: Props) => {
               )}
             />
             <div className="space-y-2">
-              <Label>Contexts</Label>
+              <Label>URL matching rules</Label>
 
-              {fields.length > 0 && (
-                <div className="hidden md:flex flex-row gap-1 justify-around font-bold">
-                  <span>Host</span>
-                  <span>Port</span>
-                  <span>Pathname</span>
-                  <span />
-                </div>
-              )}
               {fields.length === 0 && (
                 <Alert>
                   <Sidebar className="h-4 w-4" />
-                  <AlertTitle>
-                    Contexts are detected only when using a side panel extension
-                  </AlertTitle>
+                  <AlertTitle>URLs are detected only when using a side panel extension</AlertTitle>
                   <AlertDescription className="space-y-4">
                     <div>
                       With the <strong className="font-bold">Brrrt</strong> side panel active, items
-                      tagged in relation to the current URL receive priority. This prioritization is
-                      based on matching the URL&#39;s host, port, and pathname.
+                      tagged in relation to the current URL receive priority.
                     </div>
                   </AlertDescription>
                 </Alert>
               )}
               {fields.map((field, index) => {
                 return (
-                  <div
-                    key={field.id}
-                    className="flex flex-col md:flex-row gap-1 p-2 bg-slate-100 rounded-md">
-                    <FormField
-                      control={form.control}
-                      name={`context.${index}.host`}
-                      render={({ field }) => (
-                        <FormItem className="md:space-y-0">
-                          <FormLabel className="md:hidden">Host</FormLabel>
-                          <FormControl>
-                            <Input placeholder="www.example.com" autoComplete="off" {...field} />
-                          </FormControl>
-                          <FormMessage />
-                        </FormItem>
-                      )}
-                    />
-                    <FormField
-                      control={form.control}
-                      name={`context.${index}.port`}
-                      render={({ field }) => (
-                        <FormItem className="md:space-y-0">
-                          <FormLabel className="md:hidden">Port</FormLabel>
-                          <FormControl>
-                            <Input placeholder="3000" autoComplete="off" {...field} />
-                          </FormControl>
-                          <FormMessage />
-                        </FormItem>
-                      )}
-                    />
-                    <FormField
-                      control={form.control}
-                      name={`context.${index}.pathname`}
-                      render={({ field }) => (
-                        <FormItem className="md:space-y-0">
-                          <FormLabel className="md:hidden">Pathname</FormLabel>
-                          <FormControl>
-                            <Input placeholder="/example/" autoComplete="off" {...field} />
-                          </FormControl>
-                          <FormMessage />
-                        </FormItem>
-                      )}
-                    />
-
-                    <div>
-                      <DeleteContextUrl
-                        key={`delete-${field.id}`}
-                        onConfirm={() => deleteContextUrl(index)}
-                        url={form.getValues('context')[index]}
-                        isEditMode={Boolean(tag)}
-                      />
+                  <React.Fragment key={field.id}>
+                    <div className="flex flex-row gap-1 p-2 bg-slate-100 rounded-md">
+                      <div className="flex-1">
+                        <TagRule form={form} field={fields[0]} index={index} />
+                      </div>
+                      <div>
+                        <DeleteTagRule
+                          key={`delete-${field.id}`}
+                          onConfirm={() => deleteTagRule(index)}
+                          isEditMode={Boolean(tag)}
+                        />
+                      </div>
                     </div>
-                  </div>
+                    {index < fields.length - 1 && (
+                      <div className="relative flex py-2 items-center">
+                        <div className="flex-grow border-t border-gray-400"></div>
+                        <span className="flex-shrink mx-4 text-gray-400">AND</span>
+                        <div className="flex-grow border-t border-gray-400"></div>
+                      </div>
+                    )}
+                  </React.Fragment>
                 );
               })}
             </div>
 
-            <TagContextUrlSuggestion handleSuggestion={addCurrentContextUrl} />
-
-            <Button type="button" onClick={addContextUrl}>
-              Add context URL
+            <Button type="button" onClick={addTagRule}>
+              Add a matching rule
             </Button>
 
             <DialogFooter>

@@ -3,7 +3,7 @@ import { atom } from 'jotai';
 import { atomFamily, atomWithReset, RESET } from 'jotai/utils';
 import { nanoid } from 'nanoid';
 
-import { createFilteredAtom, tagNotesAtom, noteTagsAtomFamily } from '../Tags/relations';
+import { createFilteredAtom, noteTagsAtomFamily, tagNotesAtom } from '../Tags/relations';
 import { globalTagFilterAtom, tagAtomFamily, type ITag } from '../Tags/state';
 
 export interface INote {

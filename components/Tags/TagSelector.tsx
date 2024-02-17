@@ -12,7 +12,6 @@ import { RESET } from 'jotai/utils';
 import { ArrowDown, X } from 'lucide-react';
 import { memo, useEffect, useState } from 'react';
 
-import { formatContextUrl } from './formatContextUrl';
 import {
   selectedTagIdsAtom,
   selectedTagsAtom,
@@ -188,11 +187,6 @@ export const TagSelector = memo((props: Props) => {
                   key={`${item.title}${index}`}
                   {...getItemProps({ item, index })}>
                   <span>{item.title}</span>
-                  <span className="text-xs opacity-50 flex flex-col gap-1">
-                    {item.context?.map((url) => (
-                      <span key={url.uuid}>{formatContextUrl(url, false)}</span>
-                    ))}
-                  </span>
                 </li>
               ))}
           </ul>

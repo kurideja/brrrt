@@ -4,23 +4,17 @@ import { atomFamily, atomWithReset, RESET } from 'jotai/utils';
 
 import { tabUrlAtom } from '../state';
 import { tagClipsAtom, tagNotesAtom, tagTodosAtom } from './relations';
-
-export interface IContextUrl {
-  uuid: string;
-  host: string;
-  port: string;
-  pathname: string;
-}
+import type { TagMatchingRuleSchema } from './schema';
 
 export interface ITag {
   uuid: string;
   title: string;
-  context: IContextUrl[];
+  rules: TagMatchingRuleSchema[];
 }
 
 export const tagAtomFamily = atomFamily(
-  ({ uuid, title, context }: ITag) => {
-    return atomWithInitStorage(`tag-${uuid}`, { uuid, title, context });
+  ({ uuid, title, rules }: ITag) => {
+    return atomWithInitStorage(`tag-${uuid}`, { uuid, title, rules });
   },
   (a, b) => a.uuid === b.uuid
 );
@@ -77,49 +71,15 @@ export const sortedTagsAtom = atom((get) => {
 export const toggledTagFilterAtom = atomWithReset<string[]>([]);
 
 export const contextTagFilterAtom = atom((get) => {
-  const assignScore = (url: URL) => (tag: ITag) => {
-    let score = 0;
-
-    tag.context.forEach((ctx) => {
-      const isPathnameMatching = () => {
-        const isEmptyPathname = !ctx.pathname || ctx.pathname === '/';
-        if (isEmptyPathname) {
-          // If host is explicitly set, empty pathname may be important
-          return url.host === ctx.host && url.pathname === ctx.pathname;
-        } else {
-          return ctx.pathname.startsWith(url.pathname);
-        }
-      };
-
-      const isPortMatching = () => {
-        const isEmptyPort = !ctx.port;
-        if (isEmptyPort) {
-          // If host is explicitly set, empty port may be important
-          return url.host === ctx.host && url.port === ctx.port;
-        } else {
-          return ctx.port.startsWith(url.port);
-        }
-      };
-
-      const matches = [ctx.host === url.host, isPathnameMatching(), isPortMatching()];
-
-      score += matches.filter(Boolean).length;
-    });
-
-    return { uuid: tag.uuid, score };
-  };
-
   const tabUrl = get(tabUrlAtom);
 
   try {
     const url = new URL(tabUrl);
+    // TODO: implement matching logic
+    console.log(url);
     const tags = get(tagIdsAtom).map((uuid) => get(tagAtomFamily({ uuid } as ITag)));
 
-    const filterTags = tags
-      .map(assignScore(url))
-      .filter(({ score }) => score > 0)
-      .sort((a, b) => a.score - b.score)
-      .map(({ uuid }) => uuid);
+    const filterTags = tags.map(({ uuid }) => uuid);
 
     return filterTags;
   } catch (e) {

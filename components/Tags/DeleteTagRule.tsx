@@ -12,19 +12,13 @@ import {
 import { Button } from '@/components/ui/button';
 import { Trash } from 'lucide-react';
 
-import { formatContextUrl } from './formatContextUrl';
-import type { IContextUrl } from './state';
-
 interface Props {
   onConfirm: () => void;
-  url: IContextUrl;
   isEditMode: boolean;
 }
 
-export const DeleteContextUrl = (props: Props) => {
-  const { onConfirm, url, isEditMode } = props;
-
-  const urlParts = formatContextUrl(url);
+export const DeleteTagRule = (props: Props) => {
+  const { onConfirm, isEditMode } = props;
 
   return (
     <AlertDialog>
@@ -35,12 +29,11 @@ export const DeleteContextUrl = (props: Props) => {
       </AlertDialogTrigger>
       <AlertDialogContent>
         <AlertDialogHeader>
-          <AlertDialogTitle>Delete {urlParts}?</AlertDialogTitle>
+          <AlertDialogTitle>Delete rule?</AlertDialogTitle>
           <AlertDialogDescription>
             {isEditMode
-              ? 'Once you submit the tag dialog, this context URL will be erased.'
-              : `This action cannot be undone. This will permanently delete the context URL from this
-            tag.`}
+              ? 'Once you submit the tag dialog, this rule will be erased.'
+              : `This action cannot be undone. This will permanently delete the matching rule from this tag.`}
           </AlertDialogDescription>
         </AlertDialogHeader>
         <AlertDialogFooter>
