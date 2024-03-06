@@ -31,7 +31,7 @@ import { z } from 'zod';
 import { DeleteTag } from './DeleteTag';
 import { DeleteTagRule } from './DeleteTagRule';
 import { TagMatchingRuleSchema } from './schema';
-import { tagAtomFamily, tagIdsAtom, tagsAtom, updateTagAtom, type ITag } from './state';
+import { tagAtomFamily, tagIdsAtom, tagsAtom, updateTagAtom, type Tag } from './state';
 import { TagRule } from './TagRule';
 
 type Props = {
@@ -40,8 +40,8 @@ type Props = {
   // for testing storybook
   open?: boolean;
 } & (
-  | { tag: ITag; onDelete: () => void; onCreated?: never }
-  | { tag?: undefined; onCreated?: (id: ITag['uuid']) => void; onDelete?: never }
+  | { tag: Tag; onDelete: () => void; onCreated?: never }
+  | { tag?: undefined; onCreated?: (id: Tag['uuid']) => void; onDelete?: never }
 );
 
 export const TagDialog = (props: Props) => {
@@ -61,11 +61,8 @@ export const TagDialog = (props: Props) => {
           .min(1)
           .refine(
             (title) => {
-              if (tag) {
-                return true;
-              }
-
               return tags
+                .filter(({ uuid }) => uuid !== tag?.uuid)
                 .map(({ title }) => title?.toLocaleLowerCase())
                 .every((existingTitle) => existingTitle !== title);
             },

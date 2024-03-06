@@ -1,19 +1,22 @@
 import { atomWithInitStorage } from '@/utils/jotai';
 import { atom } from 'jotai';
 import { atomFamily, atomWithReset, RESET } from 'jotai/utils';
+import { z } from 'zod';
 
 import { tabUrlAtom } from '../state';
 import { tagClipsAtom, tagNotesAtom, tagTodosAtom } from './relations';
-import type { TagMatchingRuleSchema } from './schema';
+import { TagMatchingRuleSchema } from './schema';
 
-export interface ITag {
-  uuid: string;
-  title: string;
-  rules: TagMatchingRuleSchema[];
-}
+export const TagSchema = z.object({
+  uuid: z.string(),
+  title: z.string(),
+  rules: z.array(TagMatchingRuleSchema),
+});
+
+export type Tag = z.infer<typeof TagSchema>;
 
 export const tagAtomFamily = atomFamily(
-  ({ uuid, title, rules }: ITag) => {
+  ({ uuid, title, rules }: Tag) => {
     return atomWithInitStorage(`tag-${uuid}`, { uuid, title, rules });
   },
   (a, b) => a.uuid === b.uuid
@@ -24,17 +27,17 @@ export const tagSelectorQueryAtom = atomWithReset('');
 export const selectedTagIdsAtom = atomWithReset<string[]>([]);
 
 export const tagsAtom = atom((get) => {
-  return get(tagIdsAtom).map((uuid) => get(tagAtomFamily({ uuid } as ITag)));
+  return get(tagIdsAtom).map((uuid) => get(tagAtomFamily({ uuid } as Tag)));
 });
 
 export const selectedTagsAtom = atom((get) => {
-  return get(selectedTagIdsAtom).map((uuid) => get(tagAtomFamily({ uuid } as ITag)));
+  return get(selectedTagIdsAtom).map((uuid) => get(tagAtomFamily({ uuid } as Tag)));
 });
 
 export const tagSelectorDropdownItemsAtom = atom((get) => {
   const query = get(tagSelectorQueryAtom).toLowerCase();
-  const tags = get(tagIdsAtom).map((uuid) => get(tagAtomFamily({ uuid } as ITag)));
-  const selectedTags = get(selectedTagIdsAtom).map((uuid) => get(tagAtomFamily({ uuid } as ITag)));
+  const tags = get(tagIdsAtom).map((uuid) => get(tagAtomFamily({ uuid } as Tag)));
+  const selectedTags = get(selectedTagIdsAtom).map((uuid) => get(tagAtomFamily({ uuid } as Tag)));
 
   return tags.filter((tag) => {
     const isSelected = selectedTags.find(({ uuid }) => uuid === tag.uuid);
@@ -77,7 +80,7 @@ export const contextTagFilterAtom = atom((get) => {
     const url = new URL(tabUrl);
     // TODO: implement matching logic
     console.log(url);
-    const tags = get(tagIdsAtom).map((uuid) => get(tagAtomFamily({ uuid } as ITag)));
+    const tags = get(tagIdsAtom).map((uuid) => get(tagAtomFamily({ uuid } as Tag)));
 
     const filterTags = tags.map(({ uuid }) => uuid);
 
@@ -88,7 +91,7 @@ export const contextTagFilterAtom = atom((get) => {
 });
 
 export const contextHydratedTagFilterAtom = atom((get) => {
-  return get(contextTagFilterAtom).map((uuid) => get(tagAtomFamily({ uuid } as ITag)));
+  return get(contextTagFilterAtom).map((uuid) => get(tagAtomFamily({ uuid } as Tag)));
 });
 
 const fromStorage =
@@ -113,16 +116,16 @@ export const globalTagFilterAtom = atom((get) => {
 
 export const showTagSettingsAtom = atom(false);
 
-export const updateTagAtom = atom(null, (_, set, update: ITag) => {
+export const updateTagAtom = atom(null, (_, set, update: Tag) => {
   set(tagAtomFamily(update), update);
 });
 
-export const deleteTagAtom = atom(null, (get, set, update: ITag['uuid']) => {
+export const deleteTagAtom = atom(null, (get, set, update: Tag['uuid']) => {
   set(toggledTagFilterAtom, (prev) => prev.filter((uuid) => uuid !== update));
   set(tagIdsAtom, (prev) => prev.filter((uuid) => uuid !== update));
   set(tagNotesAtom, (prev) => prev.filter(([tagId]) => tagId !== update));
   set(tagClipsAtom, (prev) => prev.filter(([tagId]) => tagId !== update));
   set(tagTodosAtom, (prev) => prev.filter(([tagId]) => tagId !== update));
-  set(tagAtomFamily({ uuid: update } as ITag), RESET);
-  tagAtomFamily.remove({ uuid: update } as ITag);
+  set(tagAtomFamily({ uuid: update } as Tag), RESET);
+  tagAtomFamily.remove({ uuid: update } as Tag);
 });

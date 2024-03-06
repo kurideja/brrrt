@@ -4,7 +4,7 @@ import { useAtom } from 'jotai';
 import { useCallback, type ChangeEventHandler } from 'react';
 
 import { noteTagsAtomFamily } from '../Tags/relations';
-import type { ITag } from '../Tags/state';
+import type { Tag } from '../Tags/state';
 import { TagSelector } from '../Tags/TagSelector';
 import { DeleteNote } from './DeleteNote';
 import { noteAtomFamily } from './state';
@@ -27,7 +27,7 @@ export const NoteSettings = (props: Props) => {
     [setNote]
   );
 
-  const handleTagSelection = (tags: ITag['uuid'][]) => {
+  const handleTagSelection = (tags: Tag['uuid'][]) => {
     setNoteTags(tags);
   };
 

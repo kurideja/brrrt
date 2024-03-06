@@ -4,7 +4,7 @@ import { atomFamily, atomWithReset, RESET } from 'jotai/utils';
 import { nanoid } from 'nanoid';
 
 import { createFilteredAtom, noteTagsAtomFamily, tagNotesAtom } from '../Tags/relations';
-import { globalTagFilterAtom, tagAtomFamily, type ITag } from '../Tags/state';
+import { globalTagFilterAtom, tagAtomFamily, type Tag } from '../Tags/state';
 
 export interface INote {
   uuid: string;
@@ -84,7 +84,7 @@ export const selectedNoteTagsAtom = atom((get) => {
 
   const tagIds = get(noteTagsAtomFamily(selectedNote.uuid));
 
-  return tagIds.map((uuid) => get(tagAtomFamily({ uuid } as ITag)));
+  return tagIds.map((uuid) => get(tagAtomFamily({ uuid } as Tag)));
 });
 
 export const filteredNotesAtom = createFilteredAtom(notesAtom, tagNotesAtom);

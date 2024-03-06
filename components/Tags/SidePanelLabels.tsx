@@ -7,19 +7,19 @@ import { contextHydratedTagFilterAtom, isContexUrlFilterEnabledAtom } from './st
 
 export const SidePanelLabels = () => {
   const contextTags = useAtomValue(contextHydratedTagFilterAtom);
-  const [isContexUrlFilterEnabled, setIsContexUrlFilterEnabled] = useAtom(
+  const [isContextUrlFilterEnabled, setIsContextUrlFilterEnabled] = useAtom(
     isContexUrlFilterEnabledAtom
   );
 
   const toggleFilter = () => {
-    setIsContexUrlFilterEnabled(({ enabled }) => ({ enabled: !enabled }));
+    setIsContextUrlFilterEnabled(({ enabled }) => ({ enabled: !enabled }));
   };
 
   return (
     <div className="flex-grow-0 flex flex-row space-x-2 items-center">
       <Switch
         id="toggle-context-filter"
-        checked={isContexUrlFilterEnabled.enabled}
+        checked={isContextUrlFilterEnabled.enabled}
         onCheckedChange={toggleFilter}
       />
       <Label htmlFor="toggle-context-filter">Use URL context filters</Label>
@@ -29,7 +29,7 @@ export const SidePanelLabels = () => {
         </span>
       )}
       {contextTags.map((tag) => (
-        <Badge key={tag.uuid} variant={isContexUrlFilterEnabled.enabled ? 'default' : 'secondary'}>
+        <Badge key={tag.uuid} variant={isContextUrlFilterEnabled.enabled ? 'default' : 'secondary'}>
           {tag.title}
         </Badge>
       ))}

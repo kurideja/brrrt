@@ -9,7 +9,7 @@ import {
   showTagSettingsAtom,
   sortedTagsAtom,
   toggledTagFilterAtom,
-  type ITag,
+  type Tag,
 } from './state';
 import { TagDialog } from './TagDialog';
 
@@ -21,7 +21,7 @@ export const TagsSidebar = () => {
   const tags = useAtomValue(sortedTagsAtom);
   const hasFilters = toggledTagFilter.length > 0;
 
-  const toggleTagFilter = (id: ITag['uuid']) => {
+  const toggleTagFilter = (id: Tag['uuid']) => {
     if (toggledTagFilter.includes(id)) {
       setToggledTagFilter((prev) => prev.filter((x) => x !== id));
     } else {
@@ -101,7 +101,9 @@ export const TagsSidebar = () => {
           ))}
         </div>
       ) : (
-        <div>Here you will see all the tags that can be used for filtering out content</div>
+        <div className="text-muted-foreground">
+          Here you will see all the tags that can be used for filtering out content
+        </div>
       )}
     </>
   );

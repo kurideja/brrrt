@@ -13,16 +13,16 @@ import { useAtomValue } from 'jotai';
 
 import { Button } from '../ui/button';
 import { tagClipsAtom, tagNotesAtom, tagTodosAtom } from './relations';
-import { tagAtomFamily, type ITag } from './state';
+import { tagAtomFamily, type Tag } from './state';
 
 interface Props {
   onConfirm: () => void;
-  uuid: ITag['uuid'];
+  uuid: Tag['uuid'];
 }
 
 export const DeleteTag = (props: Props) => {
   const { onConfirm, uuid } = props;
-  const { title } = useAtomValue(tagAtomFamily({ uuid } as ITag));
+  const { title } = useAtomValue(tagAtomFamily({ uuid } as Tag));
   const tagNotes = useAtomValue(tagNotesAtom);
   const tagClips = useAtomValue(tagClipsAtom);
   const tagTodos = useAtomValue(tagTodosAtom);
