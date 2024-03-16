@@ -1,6 +1,7 @@
 import { Provider, useAtom } from 'jotai';
 import { useEffect } from 'react';
 
+import { DialogCloseConfirmation } from './DialogCloseConfirmation/DialogCloseConfirmation';
 import { SidePanelLayout } from './Layouts/SidePanelLayout';
 import { TabLayout } from './Layouts/TabLayout';
 import { WebLayout } from './Layouts/WebLayout';
@@ -28,6 +29,8 @@ export const Main = (props: Props) => {
         {context === 'side-panel' && <SidePanelLayout />}
         {context === 'new-tab' && <TabLayout />}
         {context === 'web' && <WebLayout />}
+
+        <DialogCloseConfirmation />
       </Provider>
       <Toaster duration={1500} />
     </>

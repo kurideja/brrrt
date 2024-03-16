@@ -3,6 +3,7 @@ import {
   Dialog,
   DialogClose,
   DialogContent,
+  DialogDescription,
   DialogFooter,
   DialogHeader,
   DialogTitle,
@@ -19,14 +20,24 @@ import {
 import { Input } from '@/components/ui/input';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useAtom, useAtomValue } from 'jotai';
-import React, { useEffect, useMemo, useState, type MouseEventHandler } from 'react';
+import { nanoid } from 'nanoid';
+import React, { useState, type MouseEventHandler } from 'react';
 import { useForm } from 'react-hook-form';
+import { toast } from 'sonner';
 import { z } from 'zod';
 
+import { useDialogCloseConfirmation } from '../DialogCloseConfirmation/useDialogCloseConfirmation';
 import { Badge } from '../ui/badge';
 import { ToggleGroup, ToggleGroupItem } from '../ui/toggle-group';
 import { DeleteTag } from './DeleteTag';
-import { tagIdsAtom, tagsAtom, TagSchema, updateTagAtom, type Tag } from './state';
+import {
+  atomicTagsAtom,
+  tagAtomFamily,
+  tagIdsAtom,
+  updateTagAtom,
+  type GroupTag,
+  type Tag,
+} from './state';
 
 type Props = {
   children?: React.ReactElement;
@@ -35,39 +46,39 @@ type Props = {
   open?: boolean;
 } & (
   | { tag: Tag; onDelete: () => void; onCreated?: never }
-  | { tag?: undefined; onCreated?: (id: Tag['uuid']) => void; onDelete?: never }
+  | { tag?: undefined; onCreated?: (id: GroupTag['uuid']) => void; onDelete?: never }
 );
 
 export const TagGroupDialog = (props: Props) => {
   const { title, onCreated, onDelete, children, tag, open: initialOpen = false } = props;
   const [_, setTagIds] = useAtom(tagIdsAtom);
   const [_val, updateTag] = useAtom(updateTagAtom);
-  const tags = useAtomValue(tagsAtom);
+  const tags = useAtomValue(atomicTagsAtom);
   const [open, setOpen] = useState(initialOpen);
 
-  const formSchema = useMemo(
-    () =>
-      z.object({
-        title: z
-          .string({
-            required_error: 'This is a required field.',
-          })
-          .min(1)
-          .refine(
-            (title) => {
-              return tags
-                .filter(({ uuid }) => uuid !== tag?.uuid)
-                .map(({ title }) => title?.toLocaleLowerCase())
-                .every((existingTitle) => existingTitle !== title);
-            },
-            {
-              message: 'Tag with this title already exists.',
-            }
-          ),
-        tags: z.array(TagSchema.shape.uuid),
-      }),
-    [tag, tags]
-  );
+  if (tag && tag?.type !== 'group') {
+    throw new Error('TagGroupDialog only supports group tags');
+  }
+
+  const formSchema = z.object({
+    title: z
+      .string({
+        required_error: 'This is a required field.',
+      })
+      .min(1)
+      .refine(
+        (title) => {
+          return tags
+            .filter(({ uuid }) => uuid !== tag?.uuid)
+            .map(({ title }) => title?.toLocaleLowerCase())
+            .every((existingTitle) => existingTitle !== title);
+        },
+        {
+          message: 'Tag with this title already exists.',
+        }
+      ),
+    tags: z.array(z.string()).min(1, 'At least one tag is required.'),
+  });
 
   type FormValues = z.infer<typeof formSchema>;
   const form = useForm<z.infer<typeof formSchema>>({
@@ -76,34 +87,46 @@ export const TagGroupDialog = (props: Props) => {
       title: '',
       tags: [],
     },
-    mode: 'onChange',
+    mode: 'all',
   });
 
   const {
     formState: { isValid },
   } = form;
 
+  const { safeClose } = useDialogCloseConfirmation(form);
+
   const onSubmit = (data: FormValues) => {
-    // Todo implement relations. Maybe tag interface should be either for group or single tag
-    console.log(data);
+    const { title = '', tags } = data;
+
+    if (tag) {
+      updateTag({ ...tag, title, tags });
+    } else {
+      const uuid = nanoid();
+      tagAtomFamily({ type: 'group', uuid, title, tags });
+      setTagIds((prev) => [...prev, uuid]);
+      onCreated && onCreated(uuid);
+    }
+
+    setOpen(false);
+    form.reset();
+    toast(`Tag group ${title} saved!`);
   };
 
-  useEffect(() => {
-    if (tag && !open) {
-      form.reset(tag);
-    }
-  }, [form, tag, open]);
-
   const onOpenChange = (isOpen: boolean) => {
-    setOpen(isOpen);
-
-    if (!tag) {
-      form.reset();
-
-      if (title) {
-        form.setValue('title', title);
+    if (isOpen) {
+      if (tag) {
+        form.reset(tag);
       }
+      form.setFocus('title');
+      setOpen(true);
+      return;
     }
+
+    safeClose(() => {
+      setOpen(false);
+      form.reset();
+    });
   };
 
   const onSubmitClick: MouseEventHandler<HTMLButtonElement> = (e) => {
@@ -113,7 +136,7 @@ export const TagGroupDialog = (props: Props) => {
   };
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
+    <Dialog open={open} onOpenChange={onOpenChange} modal>
       <div>
         <DialogTrigger asChild>
           {children ? (
@@ -129,9 +152,13 @@ export const TagGroupDialog = (props: Props) => {
       <DialogContent className="max-w-3xl">
         <DialogHeader>
           <DialogTitle>{tag ? 'Edit tag group' : 'Create a new tag group'}</DialogTitle>
+          <DialogDescription>
+            {`When in sidebar mode, currently open URL will be matched against all tags in the group.
+            If at least one tag does not match, the whole group doesn't match.`}
+          </DialogDescription>
         </DialogHeader>
         <Form {...form}>
-          <form className="space-y-8 flex flex-col">
+          <form className="space-y-4 flex flex-col">
             <FormField
               control={form.control}
               name="title"
@@ -139,12 +166,13 @@ export const TagGroupDialog = (props: Props) => {
                 <FormItem>
                   <FormLabel>Title</FormLabel>
                   <FormControl>
-                    <Input placeholder="Title" autoComplete="off" {...field} autoFocus />
+                    <Input placeholder="Title" autoComplete="off" {...field} />
                   </FormControl>
                   <FormMessage />
                 </FormItem>
               )}
             />
+
             <div className="space-y-2">
               <FormField
                 control={form.control}
@@ -152,7 +180,7 @@ export const TagGroupDialog = (props: Props) => {
                 render={({ field }) => (
                   <FormItem>
                     <FormLabel className="flex flex-row gap-2 items-center">
-                      <span>Tags</span>
+                      <span>Selected tags</span>
                       <Badge variant="secondary">{field.value.length}</Badge>
                       <Button
                         variant="link"
@@ -164,19 +192,17 @@ export const TagGroupDialog = (props: Props) => {
                       </Button>
                     </FormLabel>
 
+                    <FormMessage />
+
                     <ToggleGroup
                       type="multiple"
                       {...field}
                       onValueChange={(newVal) => {
                         field.onChange(newVal);
                       }}
-                      className="justify-start">
+                      className="justify-start flex-wrap">
                       {tags.map((tag) => (
-                        <ToggleGroupItem
-                          key={tag.uuid}
-                          value={tag.uuid}
-                          variant="outline"
-                          color="qw">
+                        <ToggleGroupItem key={tag.uuid} value={tag.uuid} variant="outline">
                           {tag.title}
                         </ToggleGroupItem>
                       ))}

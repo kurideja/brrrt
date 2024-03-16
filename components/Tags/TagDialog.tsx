@@ -32,7 +32,14 @@ import { z } from 'zod';
 import { DeleteTag } from './DeleteTag';
 import { DeleteTagRule } from './DeleteTagRule';
 import { TagMatchingRuleSchema } from './schema';
-import { tagAtomFamily, tagIdsAtom, tagsAtom, updateTagAtom, type Tag } from './state';
+import {
+  tagAtomFamily,
+  tagIdsAtom,
+  tagsAtom,
+  updateTagAtom,
+  type AtomicTag,
+  type Tag,
+} from './state';
 import { TagRule } from './TagRule';
 
 type Props = {
@@ -42,7 +49,7 @@ type Props = {
   open?: boolean;
 } & (
   | { tag: Tag; onDelete: () => void; onCreated?: never }
-  | { tag?: undefined; onCreated?: (id: Tag['uuid']) => void; onDelete?: never }
+  | { tag?: undefined; onCreated?: (id: AtomicTag['uuid']) => void; onDelete?: never }
 );
 
 export const TagDialog = (props: Props) => {
@@ -51,6 +58,10 @@ export const TagDialog = (props: Props) => {
   const [_val, updateTag] = useAtom(updateTagAtom);
   const tags = useAtomValue(tagsAtom);
   const [open, setOpen] = useState(initialOpen);
+
+  if (tag && tag?.type !== 'atomic') {
+    throw new Error('TagDialog only supports atomic tags');
+  }
 
   const formSchema = useMemo(
     () =>
@@ -102,7 +113,7 @@ export const TagDialog = (props: Props) => {
       updateTag({ ...tag, title, rules });
     } else {
       const uuid = nanoid();
-      tagAtomFamily({ uuid, title, rules });
+      tagAtomFamily({ type: 'atomic', uuid, title, rules });
       setTagIds((prev) => [...prev, uuid]);
       onCreated && onCreated(uuid);
     }
@@ -144,7 +155,7 @@ export const TagDialog = (props: Props) => {
   };
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
+    <Dialog open={open} onOpenChange={onOpenChange} modal>
       <div>
         <DialogTrigger asChild>
           {children ? (

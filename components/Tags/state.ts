@@ -7,17 +7,37 @@ import { tabUrlAtom } from '../state';
 import { tagClipsAtom, tagNotesAtom, tagTodosAtom } from './relations';
 import { TagMatchingRuleSchema } from './schema';
 
-export const TagSchema = z.object({
+const baseTag = z.object({
   uuid: z.string(),
   title: z.string(),
-  rules: z.array(TagMatchingRuleSchema),
 });
 
+const atomicTag = z.intersection(
+  baseTag,
+  z.object({
+    type: z.literal('atomic'),
+    rules: z.array(TagMatchingRuleSchema),
+  })
+);
+
+const groupTag = z.intersection(
+  baseTag,
+  z.object({
+    type: z.literal('group'),
+    tags: z.array(z.string()),
+  })
+);
+
+export const TagSchema = z.union([atomicTag, groupTag]);
+
 export type Tag = z.infer<typeof TagSchema>;
+export type AtomicTag = z.infer<typeof atomicTag>;
+export type GroupTag = z.infer<typeof groupTag>;
 
 export const tagAtomFamily = atomFamily(
-  ({ uuid, title, rules }: Tag) => {
-    return atomWithInitStorage(`tag-${uuid}`, { uuid, title, rules });
+  (tag: Tag) => {
+    const { uuid } = tag;
+    return atomWithInitStorage(`tag-${uuid}`, { ...tag });
   },
   (a, b) => a.uuid === b.uuid
 );
@@ -28,6 +48,22 @@ export const selectedTagIdsAtom = atomWithReset<string[]>([]);
 
 export const tagsAtom = atom((get) => {
   return get(tagIdsAtom).map((uuid) => get(tagAtomFamily({ uuid } as Tag)));
+});
+
+const isAtomic = (tag: Tag): tag is AtomicTag => tag.type === 'atomic';
+
+export const atomicTagsAtom = atom((get) => {
+  return get(tagIdsAtom)
+    .map((uuid) => get(tagAtomFamily({ uuid } as Tag)))
+    .filter(isAtomic);
+});
+
+const isGroup = (tag: Tag): tag is GroupTag => tag.type === 'group';
+
+export const groupTagsAtom = atom((get) => {
+  return get(tagIdsAtom)
+    .map((uuid) => get(tagAtomFamily({ uuid } as Tag)))
+    .filter(isGroup);
 });
 
 export const selectedTagsAtom = atom((get) => {
@@ -67,9 +103,24 @@ export const tagSelectorEmptyStateTypeAtom = atom<'duplicate' | 'empty' | 'sugge
   }
 );
 
-export const sortedTagsAtom = atom((get) => {
-  return get(tagsAtom).sort((a, b) => (a.title < b.title ? -1 : 1));
-});
+const tagSortFn = (a: Tag, b: Tag) => (a.title < b.title ? -1 : 1);
+
+export const tagsByTypeAtom = atom(
+  (
+    get
+  ): (
+    | { type: GroupTag['type']; tags: GroupTag[] }
+    | { type: AtomicTag['type']; tags: AtomicTag[] }
+  )[] => {
+    const groups = get(groupTagsAtom).slice().sort(tagSortFn);
+    const atomic = get(atomicTagsAtom).slice().sort(tagSortFn);
+
+    return [
+      { type: 'group', tags: groups },
+      { type: 'atomic', tags: atomic },
+    ];
+  }
+);
 
 export const toggledTagFilterAtom = atomWithReset<string[]>([]);
 
@@ -113,8 +164,6 @@ export const globalTagFilterAtom = atom((get) => {
 
   return Array.from(distinctTagIds);
 });
-
-export const showTagSettingsAtom = atom(false);
 
 export const updateTagAtom = atom(null, (_, set, update: Tag) => {
   set(tagAtomFamily(update), update);
