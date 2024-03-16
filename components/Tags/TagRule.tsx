@@ -1,5 +1,6 @@
 import { exhaustiveGuard } from '@/utils/exhaustiveGuard';
 import { cx } from 'class-variance-authority';
+import { useEffect } from 'react';
 import type { FieldArrayWithId, UseFormReturn } from 'react-hook-form';
 
 import { FormControl, FormField, FormItem, FormMessage } from '../ui/form';
@@ -44,6 +45,10 @@ export const TagRule = (props: Props) => {
 
   const { urlComponent, matcher } = form.watch('rules')[index];
   const isValueInputDisabled = matcher === 'empty';
+
+  useEffect(() => {
+    form.trigger(`rules.${index}.value`);
+  }, [urlComponent, matcher, form, index]);
 
   const getPlaceholder = () => {
     if (matcher === 'regex') {

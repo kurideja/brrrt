@@ -1,6 +1,7 @@
-import { TagFormSchema } from '@/components/Tags/schema';
+import { TagFormSchema, TagMatchingRuleSchema } from '@/components/Tags/schema';
 import { TagRule } from '@/components/Tags/TagRule';
 import { Form } from '@/components/ui/form';
+import { DEFAULT } from '@/utils/zod';
 import { zodResolver } from '@hookform/resolvers/zod';
 import type { Meta, StoryObj } from '@storybook/react';
 import { useFieldArray, useForm } from 'react-hook-form';
@@ -17,7 +18,9 @@ export const Primary: Story = {
     const Component = () => {
       const form = useForm<TagFormSchema>({
         resolver: zodResolver(TagFormSchema),
-        defaultValues: TagFormSchema.parse({ rules: [{}] }),
+        defaultValues: {
+          rules: [TagMatchingRuleSchema.parse(DEFAULT)],
+        },
         mode: 'all',
       });
 

@@ -84,7 +84,7 @@ export const TagGroupDialog = (props: Props) => {
   } = form;
 
   const onSubmit = (data: FormValues) => {
-    // Todo ipmlement relations. Maybe tag interface should be either for group or single tag
+    // Todo implement relations. Maybe tag interface should be either for group or single tag
     console.log(data);
   };
 

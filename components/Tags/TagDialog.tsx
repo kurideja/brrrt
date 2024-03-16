@@ -19,6 +19,7 @@ import {
 } from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { DEFAULT } from '@/utils/zod';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useAtom, useAtomValue } from 'jotai';
 import { Sidebar } from 'lucide-react';
@@ -82,7 +83,7 @@ export const TagDialog = (props: Props) => {
       title: '',
       rules: [],
     },
-    mode: 'onChange',
+    mode: 'all',
   });
 
   const { fields, append, remove, replace } = useFieldArray({
@@ -115,7 +116,7 @@ export const TagDialog = (props: Props) => {
   };
 
   const addTagRule = () => {
-    append(TagMatchingRuleSchema.parse({}));
+    append(TagMatchingRuleSchema.parse(DEFAULT));
   };
 
   useEffect(() => {
