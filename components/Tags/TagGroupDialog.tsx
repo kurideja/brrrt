@@ -87,7 +87,7 @@ export const TagGroupDialog = (props: Props) => {
       title: '',
       tags: [],
     },
-    mode: 'all',
+    mode: 'onSubmit',
   });
 
   const {
@@ -115,9 +115,7 @@ export const TagGroupDialog = (props: Props) => {
 
   const onOpenChange = (isOpen: boolean) => {
     if (isOpen) {
-      if (tag) {
-        form.reset(tag);
-      }
+      form.reset(tag);
       form.setFocus('title');
       setOpen(true);
       return;
@@ -137,18 +135,18 @@ export const TagGroupDialog = (props: Props) => {
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange} modal>
-      <div>
-        <DialogTrigger asChild>
-          {children ? (
-            React.cloneElement(children, { onClick: () => setOpen(true) })
-          ) : (
+      <DialogTrigger asChild>
+        {children ? (
+          React.cloneElement(children, { onClick: () => setOpen(true) })
+        ) : (
+          <div>
             <Button variant="outline" onClick={() => setOpen(true)}>
               Create a new tag group{' '}
               {title ? <strong className="font-bold">&nbsp;{title}</strong> : ''}
             </Button>
-          )}
-        </DialogTrigger>
-      </div>
+          </div>
+        )}
+      </DialogTrigger>
       <DialogContent className="max-w-3xl">
         <DialogHeader>
           <DialogTitle>{tag ? 'Edit tag group' : 'Create a new tag group'}</DialogTitle>
@@ -218,7 +216,7 @@ export const TagGroupDialog = (props: Props) => {
                   Close
                 </Button>
               </DialogClose>
-              <Button type="submit" onClick={onSubmitClick} disabled={!isValid}>
+              <Button type="submit" onClick={onSubmitClick}>
                 Save
               </Button>
 

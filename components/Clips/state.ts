@@ -50,6 +50,7 @@ export const updateClipAtom = atom(null, (_, set, update: IClip) => {
   set(clipAtomFamily(update), update);
 });
 
+// TODO: refactor to schema parse with DEFAULT
 export const clipDialogDefaulValuesAtomFamily = atomFamily<
   IClip['uuid'] | undefined,
   Atom<IClip & { tags: string[] }>

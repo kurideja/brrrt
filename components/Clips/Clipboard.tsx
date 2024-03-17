@@ -2,20 +2,20 @@ import { useCanCaptureKeypress } from '@/hooks/useCanCaptureKeypress';
 import { useIsTransparencyMode } from '@/hooks/useIsTransparencyMode';
 import { cx } from 'class-variance-authority';
 import { useAtom, useAtomValue } from 'jotai';
-import { Settings } from 'lucide-react';
 import { useRef } from 'react';
 import { useHover } from 'usehooks-ts';
 
 import { globalStore, isSidePanelAtom } from '../state';
-import { Button } from '../ui/button';
-import { Card, CardContent, CardHeader, CardTitle } from '../ui/card';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '../ui/card';
+import { Label } from '../ui/label';
+import { Switch } from '../ui/switch';
 import { ClipList } from './ClipList';
 import { clipsAtom, isTransparentClipAtom, showClipSettingsAtom } from './state';
 
 export const Clipboard = () => {
   const hoverRef = useRef<HTMLDivElement>(null);
   const isHover = useHover(hoverRef);
-  const [showSettings, setShowSettings] = useAtom(showClipSettingsAtom);
+  const [, setShowSettings] = useAtom(showClipSettingsAtom);
   const clips = useAtomValue(clipsAtom);
   const hasClips = clips.length > 0;
   const isSidePanel = useAtomValue(isSidePanelAtom, { store: globalStore });
@@ -32,23 +32,17 @@ export const Clipboard = () => {
     <Card ref={hoverRef}>
       {isSidePanel ? null : (
         <CardHeader>
-          <CardTitle className="flex justify-between items-center">
-            <div className="flex space-x-2 items-center">
-              <span>Clipboard</span>
+          <CardTitle>Clip stash</CardTitle>
+          {hasClips && (
+            <CardDescription>
+              <span className="flex items-center space-x-2">
+                <Switch id="airplane-mode" onCheckedChange={toggleSettings} />
+                <Label htmlFor="airplane-mode">Edit mode</Label>
 
-              {shouldShowTransparencyHint && (
-                <span className="text-sm mt-2 text-muted-foreground">
-                  🔎 Press Shift for transparency mode 🔍
-                </span>
-              )}
-            </div>
-            <Button
-              variant="ghost"
-              onClick={toggleSettings}
-              className={cx(showSettings && 'bg-slate-100', '-mr-4 px-2')}>
-              <Settings className={cx(showSettings && '-rotate-90', 'transition-transform')} />
-            </Button>
-          </CardTitle>
+                {shouldShowTransparencyHint && <span>🔎 Inspect with Shift 🔍</span>}
+              </span>
+            </CardDescription>
+          )}
         </CardHeader>
       )}
 

@@ -2,13 +2,15 @@ import { Clipboard } from '../Clips/Clipboard';
 import { Notes } from '../Notes/Notes';
 import { Sidebar } from '../Sidebar/Sidebar';
 import { Todos } from '../Todos/Todos';
-import styles from './TabLayout.styles.module.css';
 
 export const TabLayout = () => {
   return (
-    <div className={styles.tabLayout}>
-      <Sidebar />
-      <main className="space-y-2">
+    <div className="flex flex-row gap-4 p-4">
+      <aside className="flex-[15] flex-shrink-0 min-w-max">
+        <Sidebar />
+      </aside>
+
+      <main className="flex-[55] space-y-2">
         <section>
           <Clipboard />
         </section>
@@ -18,7 +20,7 @@ export const TabLayout = () => {
         </article>
       </main>
 
-      <aside>
+      <aside className="flex-[30]">
         <Todos />
       </aside>
     </div>

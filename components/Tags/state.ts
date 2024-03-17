@@ -50,20 +50,18 @@ export const tagsAtom = atom((get) => {
   return get(tagIdsAtom).map((uuid) => get(tagAtomFamily({ uuid } as Tag)));
 });
 
-const isAtomic = (tag: Tag): tag is AtomicTag => tag.type === 'atomic';
+const tagSortFn = (a: Tag, b: Tag) => (a.title < b.title ? -1 : 1);
 
 export const atomicTagsAtom = atom((get) => {
-  return get(tagIdsAtom)
-    .map((uuid) => get(tagAtomFamily({ uuid } as Tag)))
-    .filter(isAtomic);
+  const isAtomic = (tag: Tag): tag is AtomicTag => tag.type === 'atomic';
+
+  return get(tagsAtom).filter(isAtomic).sort(tagSortFn);
 });
 
-const isGroup = (tag: Tag): tag is GroupTag => tag.type === 'group';
-
 export const groupTagsAtom = atom((get) => {
-  return get(tagIdsAtom)
-    .map((uuid) => get(tagAtomFamily({ uuid } as Tag)))
-    .filter(isGroup);
+  const isGroup = (tag: Tag): tag is GroupTag => tag.type === 'group';
+
+  return get(tagsAtom).filter(isGroup).sort(tagSortFn);
 });
 
 export const selectedTagsAtom = atom((get) => {
@@ -103,26 +101,19 @@ export const tagSelectorEmptyStateTypeAtom = atom<'duplicate' | 'empty' | 'sugge
   }
 );
 
-const tagSortFn = (a: Tag, b: Tag) => (a.title < b.title ? -1 : 1);
+const toggledTagFilterBaseAtom = atomWithInitStorage<string[]>('toggled-tags', []);
 
-export const tagsByTypeAtom = atom(
-  (
-    get
-  ): (
-    | { type: GroupTag['type']; tags: GroupTag[] }
-    | { type: AtomicTag['type']; tags: AtomicTag[] }
-  )[] => {
-    const groups = get(groupTagsAtom).slice().sort(tagSortFn);
-    const atomic = get(atomicTagsAtom).slice().sort(tagSortFn);
+export const toggledTagFilterAtom = atom(
+  (get) => get(toggledTagFilterBaseAtom),
+  (get, set, update: Tag['uuid'][] | typeof RESET) => {
+    if (update === RESET) {
+      set(toggledTagFilterBaseAtom, []);
+      return;
+    }
 
-    return [
-      { type: 'group', tags: groups },
-      { type: 'atomic', tags: atomic },
-    ];
+    set(toggledTagFilterBaseAtom, update);
   }
 );
-
-export const toggledTagFilterAtom = atomWithReset<string[]>([]);
 
 export const contextTagFilterAtom = atom((get) => {
   const tabUrl = get(tabUrlAtom);

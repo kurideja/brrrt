@@ -45,6 +45,10 @@ export function createFilteredAtom(
       return allItems;
     }
 
-    return tagItems.filter(([tagId]) => filterTags.includes(tagId)).map(([_, itemId]) => itemId);
+    const filteredItems = tagItems
+      .filter(([tagId]) => filterTags.includes(tagId))
+      .map(([_, itemId]) => itemId);
+
+    return Array.from(new Set(filteredItems));
   });
 }

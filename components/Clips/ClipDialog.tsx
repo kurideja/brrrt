@@ -144,20 +144,20 @@ export const ClipDialog = (props: Props) => {
   return (
     <>
       <Dialog open={open} onOpenChange={onOpenChange}>
-        <div>
-          <DialogTrigger asChild>
-            {children ? (
-              React.cloneElement(children, { onClick: onTriggerClick })
-            ) : (
+        <DialogTrigger asChild>
+          {children ? (
+            React.cloneElement(children, { onClick: onTriggerClick })
+          ) : (
+            <div>
               <Button
                 variant="outline"
                 className="px-2 border-none outline-border outline-dashed"
                 onClick={onTriggerClick}>
                 <Plus />
               </Button>
-            )}
-          </DialogTrigger>
-        </div>
+            </div>
+          )}
+        </DialogTrigger>
         <DialogContent>
           <DialogHeader>
             <DialogTitle>{isEdit ? 'Edit clip' : 'Create a new clip'}</DialogTitle>

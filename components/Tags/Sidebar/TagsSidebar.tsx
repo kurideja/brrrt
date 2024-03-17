@@ -1,82 +1,96 @@
+import { SidebarDivider } from '@/components/Sidebar/SidebarDivider';
 import { Badge } from '@/components/ui/badge';
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
-import { exhaustiveGuard } from '@/utils/exhaustiveGuard';
 import { useAtom, useAtomValue } from 'jotai';
+import { RESET } from 'jotai/utils';
+import { Filter, FilterX, Plus, Tag, Tags } from 'lucide-react';
+import React from 'react';
 
 import { Button } from '../../ui/button';
-import { tagsByTypeAtom, toggledTagFilterAtom, type Tag } from '../state';
+import { atomicTagsAtom, groupTagsAtom, toggledTagFilterAtom } from '../state';
 import { TagDialog } from '../TagDialog';
 import { TagGroupDialog } from '../TagGroupDialog';
-import { TagsSidebarItem } from './TagsSidebarItem';
+import { TagEditor } from './TagEditor';
 
 export const TagsSidebar = () => {
   const [toggledTagFilter, setToggledTagFilter] = useAtom(toggledTagFilterAtom);
 
-  const tagsByType = useAtomValue(tagsByTypeAtom);
-  const hasFilters = toggledTagFilter.length > 0;
+  const groupTags = useAtomValue(groupTagsAtom);
+  const atomicTags = useAtomValue(atomicTagsAtom);
 
   const handleReset = () => {
-    setToggledTagFilter([]);
-  };
-
-  const getLabel = (type: Tag['type']) => {
-    switch (type) {
-      case 'group':
-        return 'Groups';
-      case 'atomic':
-        return 'Atomic';
-      default:
-        return exhaustiveGuard(type);
-    }
+    setToggledTagFilter(RESET);
   };
 
   return (
     <>
-      <h2 className="text-lg font-semibold tracking-tight mb-2">Tags</h2>
+      <SidebarDivider icon={Filter} title={'Filter'} />
 
-      <TagDialog />
+      <Button
+        onClick={handleReset}
+        variant="secondary"
+        className="flex gap-2 items-center justify-between w-full">
+        <FilterX />
+        Reset filter
+        <Badge variant={toggledTagFilter.length > 0 ? 'destructive' : 'outline'}>
+          {toggledTagFilter.length}
+        </Badge>
+      </Button>
 
-      <TagGroupDialog />
+      <div className="flex flex-col">
+        <ToggleGroup
+          type="multiple"
+          variant="outline"
+          value={toggledTagFilter}
+          onValueChange={(newVal) => {
+            setToggledTagFilter(newVal);
+          }}
+          className="justify-start flex-wrap flex flex-col flex-1">
+          <SidebarDivider icon={Tags} title={'Tag groups'} />
 
-      <div className="mt-2 mb-2 flex gap-2 items-center">
-        <h3 className="text-sm font-semibold tracking-tight flex-shrink-0">Filter by:</h3>
-        <Badge variant="secondary">{toggledTagFilter.length}</Badge>
-        {hasFilters && (
-          <Button
-            variant="link"
-            size="sm"
-            type="button"
-            className="h-auto text-green-800"
-            onClick={handleReset}>
-            reset
-          </Button>
-        )}
-      </div>
+          <TagGroupDialog>
+            {atomicTags.length > 0 ? (
+              <Button size="sm" variant="secondary" type="button" className="w-full mb-2">
+                <Plus /> Add tag group
+              </Button>
+            ) : (
+              <span className="text-muted-foreground">👇 Create at least one tag</span>
+            )}
+          </TagGroupDialog>
 
-      {tagsByType.map(({ type, tags }) => (
-        <div key={type} className="flex flex-col">
-          <h3 className="text-base font-semibold tracking-tight mb-2">{getLabel(type)}</h3>
-          <ToggleGroup
-            type="multiple"
-            variant="outline"
-            value={toggledTagFilter}
-            onValueChange={(newVal) => {
-              // TODO: handle groups and atomic tags
-              setToggledTagFilter(newVal);
-            }}
-            className="justify-start flex-wrap flex flex-col">
-            {tags.map((tag) => (
-              <div key={tag.uuid} className="flex flex-1 w-full">
+          {groupTags.map((tag) => (
+            <React.Fragment key={tag.uuid}>
+              <div className="flex flex-1 w-full">
                 <ToggleGroupItem value={tag.uuid} variant="outline" className="flex-1">
                   {tag.title}
                 </ToggleGroupItem>
 
-                <TagsSidebarItem key={tag.uuid} tag={tag} />
+                <TagEditor key={tag.uuid} tag={tag} />
               </div>
-            ))}
-          </ToggleGroup>
-        </div>
-      ))}
+            </React.Fragment>
+          ))}
+
+          <SidebarDivider icon={Tag} title={'Tags'} />
+
+          <TagDialog>
+            <Button size="sm" variant="secondary" type="button" className="w-full mb-2">
+              <Plus /> Add tag
+            </Button>
+          </TagDialog>
+
+          {atomicTags.map((tag) => (
+            <React.Fragment key={tag.uuid}>
+              <div className="flex flex-1 w-full">
+                <ToggleGroupItem value={tag.uuid} variant="outline" className="flex-1">
+                  {tag.title}
+                </ToggleGroupItem>
+
+                <TagEditor key={tag.uuid} tag={tag} />
+              </div>
+            </React.Fragment>
+          ))}
+        </ToggleGroup>
+      </div>
     </>
   );
 };

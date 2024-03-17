@@ -6,7 +6,9 @@ import type { FieldArrayWithId, UseFormReturn } from 'react-hook-form';
 import { FormControl, FormField, FormItem, FormMessage } from '../ui/form';
 import { Input } from '../ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../ui/select';
-import type { TagFormSchema, TagMatchingRuleSchema } from './schema';
+import { TagMatchingRuleSchema, TagRuleBaseSchema, type TagFormSchema } from './schema';
+
+const defaults = TagRuleBaseSchema.parse({});
 
 interface Props {
   field: FieldArrayWithId<TagFormSchema, 'rules', 'id'>;
@@ -47,7 +49,9 @@ export const TagRule = (props: Props) => {
   const isValueInputDisabled = matcher === 'empty';
 
   useEffect(() => {
-    form.trigger(`rules.${index}.value`);
+    if (form.getFieldState(`rules.${index}`).isTouched) {
+      form.trigger(`rules.${index}.value`);
+    }
   }, [urlComponent, matcher, form, index]);
 
   const getPlaceholder = () => {
@@ -77,7 +81,7 @@ export const TagRule = (props: Props) => {
         name={`rules.${index}.urlComponent`}
         render={({ field }) => (
           <FormItem>
-            <Select onValueChange={field.onChange} defaultValue={'url'}>
+            <Select onValueChange={field.onChange} defaultValue={defaults.urlComponent}>
               <FormControl>
                 <SelectTrigger>
                   <SelectValue placeholder="URL Component" />
@@ -100,7 +104,7 @@ export const TagRule = (props: Props) => {
         name={`rules.${index}.matcher`}
         render={({ field }) => (
           <FormItem>
-            <Select onValueChange={field.onChange} defaultValue={'equals'}>
+            <Select onValueChange={field.onChange} defaultValue={defaults.matcher}>
               <FormControl>
                 <SelectTrigger>
                   <SelectValue placeholder="Matcher" />
@@ -122,7 +126,7 @@ export const TagRule = (props: Props) => {
         control={form.control}
         name={`rules.${index}.value`}
         render={({ field }) => (
-          <FormItem className={cx(isValueInputDisabled && 'invisible')}>
+          <FormItem className={cx(isValueInputDisabled && 'hidden')}>
             <FormControl>
               <Input
                 placeholder={getPlaceholder()}

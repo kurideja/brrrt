@@ -19,7 +19,6 @@ import {
 } from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { DEFAULT } from '@/utils/zod';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useAtom, useAtomValue } from 'jotai';
 import { Sidebar } from 'lucide-react';
@@ -31,7 +30,7 @@ import { z } from 'zod';
 
 import { DeleteTag } from './DeleteTag';
 import { DeleteTagRule } from './DeleteTagRule';
-import { TagMatchingRuleSchema } from './schema';
+import { TagMatchingRuleSchema, TagRuleBaseSchema } from './schema';
 import {
   tagAtomFamily,
   tagIdsAtom,
@@ -94,7 +93,7 @@ export const TagDialog = (props: Props) => {
       title: '',
       rules: [],
     },
-    mode: 'all',
+    mode: 'onSubmit',
   });
 
   const { fields, append, remove, replace } = useFieldArray({
@@ -127,7 +126,7 @@ export const TagDialog = (props: Props) => {
   };
 
   const addTagRule = () => {
-    append(TagMatchingRuleSchema.parse(DEFAULT));
+    append(TagRuleBaseSchema.parse({}));
   };
 
   useEffect(() => {
@@ -156,17 +155,17 @@ export const TagDialog = (props: Props) => {
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange} modal>
-      <div>
-        <DialogTrigger asChild>
-          {children ? (
-            React.cloneElement(children, { onClick: () => setOpen(true) })
-          ) : (
+      <DialogTrigger asChild>
+        {children ? (
+          React.cloneElement(children, { onClick: () => setOpen(true) })
+        ) : (
+          <div>
             <Button variant="outline" onClick={() => setOpen(true)}>
               Create new tag {title ? <strong className="font-bold">&nbsp;{title}</strong> : ''}
             </Button>
-          )}
-        </DialogTrigger>
-      </div>
+          </div>
+        )}
+      </DialogTrigger>
       <DialogContent className="max-w-3xl">
         <DialogHeader>
           <DialogTitle>{tag ? 'Edit tag' : 'Create a new tag'}</DialogTitle>
@@ -238,7 +237,7 @@ export const TagDialog = (props: Props) => {
                   Close
                 </Button>
               </DialogClose>
-              <Button type="submit" onClick={onSubmitClick} disabled={!isValid}>
+              <Button type="submit" onClick={onSubmitClick}>
                 Save
               </Button>
 

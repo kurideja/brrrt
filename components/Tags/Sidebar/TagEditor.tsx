@@ -10,7 +10,7 @@ interface Props<T extends Tag> {
   tag: T;
 }
 
-export const TagsSidebarItem = <T extends Tag>(props: Props<T>) => {
+export const TagEditor = <T extends Tag>(props: Props<T>) => {
   const { tag } = props;
   const [, deleteTag] = useAtom(deleteTagAtom);
 
