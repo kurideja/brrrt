@@ -12,7 +12,7 @@ import {
 import { useAtomValue } from 'jotai';
 
 import { Button } from '../ui/button';
-import { tagClipsAtom, tagNotesAtom, tagTodosAtom } from './relations';
+import { tagUsageCountAtomFamily } from './relations';
 import { tagAtomFamily, type Tag } from './state';
 
 interface Props {
@@ -23,14 +23,12 @@ interface Props {
 export const DeleteTag = (props: Props) => {
   const { onConfirm, uuid } = props;
   const { title } = useAtomValue(tagAtomFamily({ uuid } as Tag));
-  const tagNotes = useAtomValue(tagNotesAtom);
-  const tagClips = useAtomValue(tagClipsAtom);
-  const tagTodos = useAtomValue(tagTodosAtom);
+  const { tagGroups, todos, clips, notes } = useAtomValue(tagUsageCountAtomFamily(uuid));
 
   return (
     <AlertDialog>
       <AlertDialogTrigger asChild>
-        <Button variant="destructive">Delete clip</Button>
+        <Button variant="destructive">Delete tag</Button>
       </AlertDialogTrigger>
       <AlertDialogContent>
         <AlertDialogHeader>
@@ -42,9 +40,10 @@ export const DeleteTag = (props: Props) => {
             Tag <span className="font-bold">{title}</span> is still used in:
           </p>
           <ul className="text-muted-foreground">
-            <li>{tagNotes.length} note(s)</li>
-            <li>{tagClips.length} clip(s)</li>
-            <li>{tagTodos.length} todo(s)</li>
+            <li>{tagGroups} tag group(s)</li>
+            <li>{notes} note(s)</li>
+            <li>{clips} clip(s)</li>
+            <li>{todos} todo(s)</li>
           </ul>
         </AlertDialogHeader>
         <AlertDialogFooter>

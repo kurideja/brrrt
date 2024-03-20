@@ -9,10 +9,26 @@ type TagItemTuple = [Tag['uuid'], string];
 export const tagNotesAtom = atomWithInitStorage<TagItemTuple[]>('tag-notes', []);
 export const tagClipsAtom = atomWithInitStorage<TagItemTuple[]>('tag-clips', []);
 export const tagTodosAtom = atomWithInitStorage<TagItemTuple[]>('tag-todos', []);
+export const tagTagGroupsAtom = atomWithInitStorage<TagItemTuple[]>('tag-tag-groups', []);
 
 export const noteTagsAtomFamily = createRelationAtom(tagNotesAtom);
 export const clipTagsAtomFamily = createRelationAtom(tagClipsAtom);
 export const todoTagsAtomFamily = createRelationAtom(tagTodosAtom);
+export const tagGroupTagsAtomFamily = createRelationAtom(tagTagGroupsAtom);
+
+export const tagUsageCountAtomFamily = atomFamily((tagId: Tag['uuid']) => {
+  return atom((get) => {
+    const getCount = (relationsAtom: Atom<TagItemTuple[]>) =>
+      get(relationsAtom).filter(([uuid]) => uuid === tagId).length;
+
+    return {
+      notes: getCount(tagNotesAtom),
+      clips: getCount(tagClipsAtom),
+      todos: getCount(tagTodosAtom),
+      tagGroups: getCount(tagTagGroupsAtom),
+    };
+  });
+});
 
 function createRelationAtom(baseAtom: PrimitiveAtom<[Tag['uuid'], string][]>) {
   return atomFamily(

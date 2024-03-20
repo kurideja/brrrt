@@ -30,6 +30,7 @@ import { useDialogCloseConfirmation } from '../DialogCloseConfirmation/useDialog
 import { Badge } from '../ui/badge';
 import { ToggleGroup, ToggleGroupItem } from '../ui/toggle-group';
 import { DeleteTag } from './DeleteTag';
+import { tagGroupTagsAtomFamily } from './relations';
 import {
   atomicTagsAtom,
   tagAtomFamily,
@@ -53,8 +54,10 @@ export const TagGroupDialog = (props: Props) => {
   const { title, onCreated, onDelete, children, tag, open: initialOpen = false } = props;
   const [_, setTagIds] = useAtom(tagIdsAtom);
   const [_val, updateTag] = useAtom(updateTagAtom);
-  const tags = useAtomValue(atomicTagsAtom);
+  const availableTags = useAtomValue(atomicTagsAtom);
   const [open, setOpen] = useState(initialOpen);
+  const [uuid, setUuid] = useState(nanoid());
+  const [tags, setTags] = useAtom(tagGroupTagsAtomFamily(tag?.uuid || uuid));
 
   if (tag && tag?.type !== 'group') {
     throw new Error('TagGroupDialog only supports group tags');
@@ -68,7 +71,7 @@ export const TagGroupDialog = (props: Props) => {
       .min(1)
       .refine(
         (title) => {
-          return tags
+          return availableTags
             .filter(({ uuid }) => uuid !== tag?.uuid)
             .map(({ title }) => title?.toLocaleLowerCase())
             .every((existingTitle) => existingTitle !== title);
@@ -85,14 +88,10 @@ export const TagGroupDialog = (props: Props) => {
     resolver: zodResolver(formSchema),
     defaultValues: {
       title: '',
-      tags: [],
+      tags: tags,
     },
     mode: 'onSubmit',
   });
-
-  const {
-    formState: { isValid },
-  } = form;
 
   const { safeClose } = useDialogCloseConfirmation(form);
 
@@ -101,9 +100,11 @@ export const TagGroupDialog = (props: Props) => {
 
     if (tag) {
       updateTag({ ...tag, title, tags });
+      setTags(tags);
     } else {
-      const uuid = nanoid();
+      setUuid(nanoid());
       tagAtomFamily({ type: 'group', uuid, title, tags });
+      setTags(tags);
       setTagIds((prev) => [...prev, uuid]);
       onCreated && onCreated(uuid);
     }
@@ -115,7 +116,7 @@ export const TagGroupDialog = (props: Props) => {
 
   const onOpenChange = (isOpen: boolean) => {
     if (isOpen) {
-      form.reset(tag);
+      form.reset(tag ? { ...tag, tags } : undefined);
       form.setFocus('title');
       setOpen(true);
       return;
@@ -199,7 +200,7 @@ export const TagGroupDialog = (props: Props) => {
                         field.onChange(newVal);
                       }}
                       className="justify-start flex-wrap">
-                      {tags.map((tag) => (
+                      {availableTags.map((tag) => (
                         <ToggleGroupItem key={tag.uuid} value={tag.uuid} variant="outline">
                           {tag.title}
                         </ToggleGroupItem>

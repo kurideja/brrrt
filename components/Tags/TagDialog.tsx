@@ -53,8 +53,8 @@ type Props = {
 
 export const TagDialog = (props: Props) => {
   const { title, onCreated, onDelete, children, tag, open: initialOpen = false } = props;
-  const [_, setTagIds] = useAtom(tagIdsAtom);
-  const [_val, updateTag] = useAtom(updateTagAtom);
+  const [, setTagIds] = useAtom(tagIdsAtom);
+  const [, updateTag] = useAtom(updateTagAtom);
   const tags = useAtomValue(tagsAtom);
   const [open, setOpen] = useState(initialOpen);
 
@@ -100,10 +100,6 @@ export const TagDialog = (props: Props) => {
     control: form.control,
     name: 'rules',
   });
-
-  const {
-    formState: { isValid },
-  } = form;
 
   const onSubmit = (data: FormValues) => {
     const { title = '', rules } = data;

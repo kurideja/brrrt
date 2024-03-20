@@ -4,7 +4,7 @@ import { atomFamily, atomWithReset, RESET } from 'jotai/utils';
 import { z } from 'zod';
 
 import { tabUrlAtom } from '../state';
-import { tagClipsAtom, tagNotesAtom, tagTodosAtom } from './relations';
+import { tagClipsAtom, tagNotesAtom, tagTagGroupsAtom, tagTodosAtom } from './relations';
 import { TagMatchingRuleSchema } from './schema';
 
 const baseTag = z.object({
@@ -121,7 +121,6 @@ export const contextTagFilterAtom = atom((get) => {
   try {
     const url = new URL(tabUrl);
     // TODO: implement matching logic
-    console.log(url);
     const tags = get(tagIdsAtom).map((uuid) => get(tagAtomFamily({ uuid } as Tag)));
 
     const filterTags = tags.map(({ uuid }) => uuid);
@@ -157,15 +156,27 @@ export const globalTagFilterAtom = atom((get) => {
 });
 
 export const updateTagAtom = atom(null, (_, set, update: Tag) => {
+  if (update.type === 'group') {
+    // TODO: improve atoms by encapsulating relations logic.
+    // Tags are empty here because relations atom will be updated separately
+    set(tagAtomFamily(update), { ...update, tags: [] });
+    return;
+  }
+
   set(tagAtomFamily(update), update);
 });
 
 export const deleteTagAtom = atom(null, (get, set, update: Tag['uuid']) => {
-  set(toggledTagFilterAtom, (prev) => prev.filter((uuid) => uuid !== update));
+  const toggledTagFilter = get(toggledTagFilterAtom);
+  set(
+    toggledTagFilterAtom,
+    toggledTagFilter.filter((uuid) => uuid !== update)
+  );
   set(tagIdsAtom, (prev) => prev.filter((uuid) => uuid !== update));
   set(tagNotesAtom, (prev) => prev.filter(([tagId]) => tagId !== update));
   set(tagClipsAtom, (prev) => prev.filter(([tagId]) => tagId !== update));
   set(tagTodosAtom, (prev) => prev.filter(([tagId]) => tagId !== update));
+  set(tagTagGroupsAtom, (prev) => prev.filter(([tagId]) => tagId !== update));
   set(tagAtomFamily({ uuid: update } as Tag), RESET);
   tagAtomFamily.remove({ uuid: update } as Tag);
 });
