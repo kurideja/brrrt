@@ -121,6 +121,7 @@ export const contextTagFilterAtom = atom((get) => {
   try {
     const url = new URL(tabUrl);
     // TODO: implement matching logic
+    console.log(url);
     const tags = get(tagIdsAtom).map((uuid) => get(tagAtomFamily({ uuid } as Tag)));
 
     const filterTags = tags.map(({ uuid }) => uuid);

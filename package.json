@@ -13,6 +13,7 @@
     "build:plasmo": "plasmo build",
     "build:next": "next build",
     "lint": "next lint",
+    "lint:tsc": "tsc --noEmit",
     "storybook": "storybook dev -p 6006",
     "build-storybook": "storybook build"
   },
