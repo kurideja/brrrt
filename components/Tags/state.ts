@@ -3,7 +3,7 @@ import { atom } from 'jotai';
 import { atomFamily, atomWithReset, RESET } from 'jotai/utils';
 import { z } from 'zod';
 
-import { tabUrlAtom } from '../state';
+import { appConfigAtom, tabUrlAtom } from '../state';
 import { tagClipsAtom, tagNotesAtom, tagTagGroupsAtom, tagTodosAtom } from './relations';
 import { TagMatchingRuleSchema } from './schema';
 
@@ -150,9 +150,14 @@ export const globalTagFilterAtom = atom((get) => {
    * This code is kind of redundant.
    * In future, side panel may have manual tag filter, then this logic will be useful.
    */
-  const contextFilters = get(isContexUrlFilterEnabledAtom).enabled ? get(contextTagFilterAtom) : [];
-  const distinctTagIds = new Set([...get(toggledTagFilterAtom), ...contextFilters]);
+  const config = get(appConfigAtom);
 
+  if (config.context === 'side-panel' && get(isContexUrlFilterEnabledAtom).enabled) {
+    const contextFilters = get(contextTagFilterAtom);
+    return Array.from(new Set([...contextFilters]));
+  }
+
+  const distinctTagIds = get(toggledTagFilterAtom);
   return Array.from(distinctTagIds);
 });
 

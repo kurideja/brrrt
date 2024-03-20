@@ -1,7 +1,9 @@
 import { Checkbox } from '@/components/ui/checkbox';
 import {
   Dialog,
+  DialogClose,
   DialogContent,
+  DialogFooter,
   DialogHeader,
   DialogTitle,
   DialogTrigger,
@@ -40,17 +42,30 @@ import {
   type IClip,
 } from './state';
 
-const formSchema = z.object({
-  title: z.string(),
-  value: z
-    .string({
-      required_error: 'required',
-    })
-    .min(1, '☝🏻 missing something here?'),
-  tags: z.array(z.string()),
-  asLink: z.boolean(),
-  newTab: z.boolean(),
-});
+const formSchema = z
+  .object({
+    title: z.string(),
+    value: z
+      .string({
+        required_error: 'required',
+      })
+      .min(1, '☝🏻 missing something here?'),
+    tags: z.array(z.string()),
+    asLink: z.boolean(),
+    newTab: z.boolean(),
+  })
+  .refine(
+    ({ value, asLink }) => {
+      if (!asLink) {
+        return true;
+      }
+
+      const isValidUrl = z.string().url().safeParse(value).success;
+
+      return isValidUrl;
+    },
+    { message: 'Invalid URL', path: ['value'] }
+  );
 
 type FormValues = z.infer<typeof formSchema>;
 
@@ -87,10 +102,6 @@ export const ClipDialog = (props: Props) => {
   }, [initialTags, isCreatingClipInFilteredContext]);
 
   const { asLink } = form.watch();
-
-  const {
-    formState: { isValid },
-  } = form;
 
   useEffect(() => {
     if (open) {
@@ -146,7 +157,7 @@ export const ClipDialog = (props: Props) => {
       <Dialog open={open} onOpenChange={onOpenChange}>
         <DialogTrigger asChild>
           {children ? (
-            React.cloneElement(children, { onClick: onTriggerClick })
+            children
           ) : (
             <div>
               <Button
@@ -240,13 +251,17 @@ export const ClipDialog = (props: Props) => {
 
               <TagSelector onChange={onTagSelection} initialValue={initialTags} />
 
-              <div className="flex justify-between space-x-2">
-                <Button type="submit" disabled={!isValid}>
-                  {isEdit ? 'Save clip' : 'Save'}
-                </Button>
+              <DialogFooter>
+                <DialogClose asChild>
+                  <Button type="button" variant="secondary">
+                    Close
+                  </Button>
+                </DialogClose>
 
-                {isEdit && <DeleteClip uuid={uuid} onConfirm={handleDeleteClip}></DeleteClip>}
-              </div>
+                <Button type="submit">{isEdit ? 'Save clip' : 'Save'}</Button>
+
+                {isEdit && <DeleteClip uuid={uuid} onConfirm={handleDeleteClip} />}
+              </DialogFooter>
             </form>
           </Form>
         </DialogContent>

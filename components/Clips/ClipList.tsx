@@ -1,7 +1,6 @@
 import { useAtomValue } from 'jotai';
 import { Plus } from 'lucide-react';
 
-import { globalStore, isSidePanelAtom } from '../state';
 import { globalTagFilterAtom } from '../Tags/state';
 import { Button } from '../ui/button';
 import { Clip } from './Clip';
@@ -11,13 +10,12 @@ import { filteredClipsAtom } from './state';
 export const ClipList = () => {
   const clips = useAtomValue(filteredClipsAtom);
   const filters = useAtomValue(globalTagFilterAtom);
-  const isSidePanel = useAtomValue(isSidePanelAtom, { store: globalStore });
 
   const hideClipsButton = clips.length === 0 && filters.length === 0;
 
   return (
     <div className="flex gap-2 flex-wrap items-center">
-      {!hideClipsButton && !isSidePanel && (
+      {!hideClipsButton && (
         <ClipDialog>
           <Button variant="outline" className="px-2 border-none outline-border outline-dashed">
             <Plus /> Add clip

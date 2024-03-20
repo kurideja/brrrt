@@ -135,13 +135,13 @@ export const TagGroupDialog = (props: Props) => {
   };
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange} modal>
+    <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogTrigger asChild>
         {children ? (
-          React.cloneElement(children, { onClick: () => setOpen(true) })
+          children
         ) : (
           <div>
-            <Button variant="outline" onClick={() => setOpen(true)}>
+            <Button variant="outline" type="button" onClick={() => setOpen(true)}>
               Create a new tag group{' '}
               {title ? <strong className="font-bold">&nbsp;{title}</strong> : ''}
             </Button>

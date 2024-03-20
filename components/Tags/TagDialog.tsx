@@ -21,7 +21,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useAtom, useAtomValue } from 'jotai';
-import { Sidebar } from 'lucide-react';
+import { Plus, Sidebar } from 'lucide-react';
 import { nanoid } from 'nanoid';
 import React, { useEffect, useMemo, useState, type MouseEventHandler } from 'react';
 import { useFieldArray, useForm } from 'react-hook-form';
@@ -150,13 +150,13 @@ export const TagDialog = (props: Props) => {
   };
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange} modal>
+    <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogTrigger asChild>
         {children ? (
-          React.cloneElement(children, { onClick: () => setOpen(true) })
+          children
         ) : (
           <div>
-            <Button variant="outline" onClick={() => setOpen(true)}>
+            <Button variant="outline" type="button">
               Create new tag {title ? <strong className="font-bold">&nbsp;{title}</strong> : ''}
             </Button>
           </div>
@@ -167,7 +167,7 @@ export const TagDialog = (props: Props) => {
           <DialogTitle>{tag ? 'Edit tag' : 'Create a new tag'}</DialogTitle>
         </DialogHeader>
         <Form {...form}>
-          <form className="space-y-8 flex flex-col">
+          <form className="gap-8 flex flex-col">
             <FormField
               control={form.control}
               name="title"
@@ -221,11 +221,18 @@ export const TagDialog = (props: Props) => {
                   </React.Fragment>
                 );
               })}
+              <div className="flex justify-around">
+                {fields.length === 0 ? (
+                  <Button type="button" onClick={addTagRule}>
+                    <Plus /> Add a matching rule
+                  </Button>
+                ) : (
+                  <Button type="button" onClick={addTagRule} variant="secondary">
+                    <Plus /> Add another matching rule
+                  </Button>
+                )}
+              </div>
             </div>
-
-            <Button type="button" onClick={addTagRule}>
-              Add a matching rule
-            </Button>
 
             <DialogFooter>
               <DialogClose asChild>

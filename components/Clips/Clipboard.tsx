@@ -39,7 +39,7 @@ export const Clipboard = () => {
                 <Switch id="airplane-mode" onCheckedChange={toggleSettings} />
                 <Label htmlFor="airplane-mode">Edit mode</Label>
 
-                {shouldShowTransparencyHint && <span>🔎 Inspect with Shift 🔍</span>}
+                {shouldShowTransparencyHint && <span>🔎 Press shift 🔍</span>}
               </span>
             </CardDescription>
           )}

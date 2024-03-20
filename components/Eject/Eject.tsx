@@ -47,7 +47,7 @@ export const Eject = () => {
         </AlertDialogHeader>
         <AlertDialogFooter>
           <AlertDialogCancel>Cancel</AlertDialogCancel>
-          <AlertDialogAction onClick={onConfirm}>Yes, f**k everything</AlertDialogAction>
+          <AlertDialogAction onClick={onConfirm}>Yes, wipe everything</AlertDialogAction>
         </AlertDialogFooter>
       </AlertDialogContent>
     </AlertDialog>
