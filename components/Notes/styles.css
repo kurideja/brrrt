@@ -3,6 +3,12 @@ ol {
   padding: 0 1rem;
 }
 
+ul li,
+ol li {
+  
+  margin-bottom: 0.5rem;
+}
+
 h1 {
   font-size: 2.5rem;
 }
@@ -140,4 +146,8 @@ blockquote {
   float: left;
   height: 0;
   pointer-events: none;
+}
+
+.editor .moveable-control-box {
+  z-index: 9;
 }
