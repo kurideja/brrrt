@@ -7,13 +7,13 @@ import { SidePanelLabels } from '../Tags/SidePanelLabels';
 import { Button } from '../ui/button';
 
 const DevUtils = () => {
-  const a = useAtomValue(tabUrlAtom);
+  const currentTab = useAtomValue(tabUrlAtom);
 
   if (process.env.NODE_ENV === 'production') return null;
 
   return (
     <>
-      currentTab {a}
+      currentTab: {currentTab}
       <Button onClick={() => window.location.reload()}>Reload</Button>
     </>
   );

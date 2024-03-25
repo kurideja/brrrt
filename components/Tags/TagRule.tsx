@@ -8,8 +8,6 @@ import { Input } from '../ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../ui/select';
 import { TagMatchingRuleSchema, TagRuleBaseSchema, type TagFormSchema } from './schema';
 
-const defaults = TagRuleBaseSchema.parse({});
-
 interface Props {
   field: FieldArrayWithId<TagFormSchema, 'rules', 'id'>;
   index: number;
@@ -47,6 +45,8 @@ export const TagRule = (props: Props) => {
 
   const { urlComponent, matcher } = form.watch('rules')[index];
   const isValueInputDisabled = matcher === 'empty';
+
+  const defaults = TagRuleBaseSchema.parse({ urlComponent, matcher, value: '' });
 
   useEffect(() => {
     if (form.getFieldState(`rules.${index}`).isTouched) {

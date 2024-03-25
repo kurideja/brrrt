@@ -90,7 +90,7 @@ export const TagGroupDialog = (props: Props) => {
       title: '',
       tags: tags,
     },
-    mode: 'onSubmit',
+    mode: 'onChange',
   });
 
   const { safeClose } = useDialogCloseConfirmation(form);

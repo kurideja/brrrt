@@ -29,7 +29,7 @@ export const NewTodo = (props: Props) => {
       <Input
         id="new-todo-item"
         type="text"
-        placeholder="e.g. uninstall solitaire"
+        placeholder="Add a new todo..."
         onKeyUp={onKeyUp}
         onChange={onChange}
         value={val}

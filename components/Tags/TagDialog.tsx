@@ -93,7 +93,7 @@ export const TagDialog = (props: Props) => {
       title: '',
       rules: [],
     },
-    mode: 'onSubmit',
+    mode: 'onChange',
   });
 
   const { fields, append, remove, replace } = useFieldArray({

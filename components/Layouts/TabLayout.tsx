@@ -5,12 +5,12 @@ import { Todos } from '../Todos/Todos';
 
 export const TabLayout = () => {
   return (
-    <div className="flex flex-row gap-4 p-4">
-      <aside className="flex-[15] flex-shrink-0 min-w-max">
+    <div className="grid grid-cols-[_1fr_2fr_2fr] lg:grid-cols-[_1fr_3fr_1fr] gap-4 p-4">
+      <aside>
         <Sidebar />
       </aside>
 
-      <main className="flex-[55] space-y-2">
+      <main className="flex flex-col gap-2 overflow-auto">
         <section>
           <Clipboard />
         </section>
@@ -20,7 +20,7 @@ export const TabLayout = () => {
         </article>
       </main>
 
-      <aside className="flex-[30]">
+      <aside>
         <Todos />
       </aside>
     </div>
