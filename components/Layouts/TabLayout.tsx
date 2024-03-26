@@ -5,7 +5,7 @@ import { Todos } from '../Todos/Todos';
 
 export const TabLayout = () => {
   return (
-    <div className="grid grid-cols-[_1fr_2fr_2fr] lg:grid-cols-[_1fr_3fr_1fr] gap-4 p-4">
+    <div className="grid grid-cols-[_1fr_2fr_2fr] lg:grid-cols-[_1fr_3fr_1fr] min-h-screen gap-4 p-4">
       <aside>
         <Sidebar />
       </aside>

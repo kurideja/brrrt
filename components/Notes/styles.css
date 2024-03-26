@@ -3,10 +3,18 @@ ol {
   padding: 0 1rem;
 }
 
+ul li {
+  list-style-type: disc;
+}
+
+ol li {
+  list-style-type: decimal;
+}
+
 ul li,
 ol li {
-  
   margin-bottom: 0.5rem;
+  font-size: 1.125rem
 }
 
 h1 {
