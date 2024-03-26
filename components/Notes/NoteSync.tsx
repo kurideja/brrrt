@@ -67,7 +67,5 @@ export const NoteSync = (props: Props) => {
     return () => channel.current.close();
   }, [editor?.commands, html, uuid]);
 
-  console.log('NoteSync', uuid);
-
   return null;
 };
