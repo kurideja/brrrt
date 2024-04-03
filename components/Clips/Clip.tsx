@@ -23,7 +23,7 @@ export const Clip = (props: Props) => {
   const [, deleteClip] = useAtom(deleteClipAtom);
   const isSidePanel = useAtomValue(isSidePanelAtom, { store: globalStore });
   const buttonRef = useRef<HTMLButtonElement>(null);
-  const valueRef = useRef<HTMLSpanElement>(null);
+  const valueRef = useRef<HTMLDivElement>(null);
 
   const [style] = useSpring(() => {
     if (!buttonRef.current || !valueRef.current) {
@@ -101,14 +101,14 @@ export const Clip = (props: Props) => {
           {clip.title}
         </div>
 
-        <span
+        <div
           ref={valueRef}
           className={cx(
             'text-primary-foreground -translate-y-3 absolute whitespace-nowrap left-4 max-w-full opacity-0 transition-all',
             showContents && 'opacity-100'
           )}>
           {clip.value}
-        </span>
+        </div>
       </animated.button>
       <ClipDialog clipId={clip.uuid} onDelete={handleDelete}>
         <button className="w-10 h-10 inline-flex justify-center items-center bg-primary hover:bg-primary/90 rounded-r-md transition-colors text-slate-700 hover:text-primary-foreground focus-visible:text-primary-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2">
