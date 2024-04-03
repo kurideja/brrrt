@@ -141,7 +141,7 @@ export const TagGroupDialog = (props: Props) => {
           children
         ) : (
           <div>
-            <Button variant="outline" type="button" onClick={() => setOpen(true)}>
+            <Button variant="outline" type="button">
               Create a new tag group{' '}
               {title ? <strong className="font-bold">&nbsp;{title}</strong> : ''}
             </Button>

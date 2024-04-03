@@ -1,21 +1,18 @@
 import { useCanCaptureKeypress } from '@/hooks/useCanCaptureKeypress';
 import { useIsTransparencyMode } from '@/hooks/useIsTransparencyMode';
 import { cx } from 'class-variance-authority';
-import { useAtom, useAtomValue } from 'jotai';
+import { useAtomValue } from 'jotai';
 import { useRef } from 'react';
 import { useHover } from 'usehooks-ts';
 
 import { globalStore, isSidePanelAtom } from '../state';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '../ui/card';
-import { Label } from '../ui/label';
-import { Switch } from '../ui/switch';
 import { ClipList } from './ClipList';
-import { clipsAtom, isTransparentClipAtom, showClipSettingsAtom } from './state';
+import { clipsAtom, isTransparentClipAtom } from './state';
 
 export const Clipboard = () => {
   const hoverRef = useRef<HTMLDivElement>(null);
   const isHover = useHover(hoverRef);
-  const [, setShowSettings] = useAtom(showClipSettingsAtom);
   const clips = useAtomValue(clipsAtom);
   const hasClips = clips.length > 0;
   const isSidePanel = useAtomValue(isSidePanelAtom, { store: globalStore });
@@ -24,10 +21,6 @@ export const Clipboard = () => {
 
   useIsTransparencyMode(hoverRef, isTransparentClipAtom);
 
-  const toggleSettings = () => {
-    setShowSettings((prev) => !prev);
-  };
-
   return (
     <Card ref={hoverRef}>
       {isSidePanel ? null : (
@@ -35,11 +28,12 @@ export const Clipboard = () => {
           <CardTitle>Clip stash</CardTitle>
           {hasClips && (
             <CardDescription>
-              <span className="flex items-center space-x-2">
-                <Switch id="airplane-mode" onCheckedChange={toggleSettings} />
-                <Label htmlFor="airplane-mode">Edit mode</Label>
-
-                {shouldShowTransparencyHint && <span>🔎 Press shift 🔍</span>}
+              <span
+                className={cx(
+                  shouldShowTransparencyHint ? 'opacity-1' : 'opacity-0',
+                  'transition-opacity'
+                )}>
+                🔎 Press shift 🔍
               </span>
             </CardDescription>
           )}

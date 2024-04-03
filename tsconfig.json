@@ -7,8 +7,9 @@
     ".plasmo/index.d.ts",
     "./**/*.ts",
     "./**/*.tsx",
-    ".next/types/**/*.ts"
-, "components/Tags/Sidebar/TagEditor.tsx"  ],
+    ".next/types/**/*.ts",
+    "components/Tags/Sidebar/TagEditor.tsx"
+  ],
   "compilerOptions": {
     "strictNullChecks": true,
     "paths": {

@@ -101,7 +101,7 @@ export const ClipDialog = (props: Props) => {
     }
   }, [initialTags, isCreatingClipInFilteredContext]);
 
-  const { asLink } = form.watch();
+  const { asLink, value } = form.watch();
 
   useEffect(() => {
     if (open) {
@@ -129,16 +129,15 @@ export const ClipDialog = (props: Props) => {
   };
 
   const onTriggerClick = async () => {
-    setOpen(true);
-
     if (isEdit) {
       return;
     }
 
     const clipboardData = await navigator.clipboard.readText();
+
     if (clipboardData) {
       form.setValue('value', clipboardData);
-      form.trigger('title');
+      form.trigger('value');
     }
   };
 
@@ -155,20 +154,18 @@ export const ClipDialog = (props: Props) => {
   return (
     <>
       <Dialog open={open} onOpenChange={onOpenChange}>
-        <DialogTrigger asChild>
+        <DialogTrigger asChild onClick={onTriggerClick}>
           {children ? (
             children
           ) : (
             <div>
-              <Button
-                variant="outline"
-                className="px-2 border-none outline-border outline-dashed"
-                onClick={onTriggerClick}>
+              <Button variant="outline" className="px-2 border-none outline-border outline-dashed">
                 <Plus />
               </Button>
             </div>
           )}
         </DialogTrigger>
+
         <DialogContent>
           <DialogHeader>
             <DialogTitle>{isEdit ? 'Edit clip' : 'Create a new clip'}</DialogTitle>
@@ -177,32 +174,33 @@ export const ClipDialog = (props: Props) => {
             <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-8">
               <FormField
                 control={form.control}
-                name="title"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>Title</FormLabel>
-                    <FormControl>
-                      <Input placeholder="Title" autoComplete="off" {...field} autoFocus />
-                    </FormControl>
-                    <FormDescription>{"So what's so important about this?"}</FormDescription>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-              <FormField
-                control={form.control}
                 name="value"
                 render={({ field }) => (
                   <FormItem>
                     <FormLabel>Value</FormLabel>
                     <FormControl>
-                      <Input placeholder="Value" autoComplete="off" {...field} />
+                      <Input placeholder="Value" autoComplete="off" {...field} autoFocus />
                     </FormControl>
                     <FormDescription>
                       {asLink
                         ? 'Will act as a bookmark unless in transparency mode'
                         : 'Clicking clip will copy value to your clipboard'}
                     </FormDescription>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+
+              <FormField
+                control={form.control}
+                name="title"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Title</FormLabel>
+                    <FormControl>
+                      <Input placeholder={`Default: ${value}`} autoComplete="off" {...field} />
+                    </FormControl>
+                    <FormDescription>{"So what's so important about this?"}</FormDescription>
                     <FormMessage />
                   </FormItem>
                 )}

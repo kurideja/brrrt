@@ -2,15 +2,7 @@ import type { Preview } from "@storybook/react";
 import '@/tabs/globals.css';
 
 const preview: Preview = {
-  parameters: {
-    actions: { argTypesRegex: "^on[A-Z].*" },
-    controls: {
-      matchers: {
-        color: /(background|color)$/i,
-        date: /Date$/i,
-      },
-    },
-  },
+  parameters: {}
 };
 
 export default preview;

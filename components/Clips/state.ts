@@ -29,8 +29,6 @@ export const clipAtomFamily = atomFamily(
 
 export const isTransparentClipAtom = atom(false);
 
-export const showClipSettingsAtom = atom(false);
-
 export const showTransparencyHintAtom = atom((get) => {
   const { context } = get(appConfigAtom);
 

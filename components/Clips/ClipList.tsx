@@ -5,11 +5,12 @@ import { globalTagFilterAtom } from '../Tags/state';
 import { Button } from '../ui/button';
 import { Clip } from './Clip';
 import { ClipDialog } from './ClipDialog';
-import { filteredClipsAtom } from './state';
+import { filteredClipsAtom, isTransparentClipAtom } from './state';
 
 export const ClipList = () => {
   const clips = useAtomValue(filteredClipsAtom);
   const filters = useAtomValue(globalTagFilterAtom);
+  const isTransparencyMode = useAtomValue(isTransparentClipAtom);
 
   const hideClipsButton = clips.length === 0 && filters.length === 0;
 
@@ -23,7 +24,10 @@ export const ClipList = () => {
         </ClipDialog>
       )}
 
-      {clips.length > 0 && clips.map((clipId) => <Clip key={clipId} uuid={clipId} />)}
+      {clips.length > 0 &&
+        clips.map((clipId) => (
+          <Clip key={clipId} uuid={clipId} showContents={isTransparencyMode} />
+        ))}
 
       {clips.length === 0 && filters.length > 0 && (
         <span className="text-xl text-muted-foreground">No clips match the filter 🤸</span>
@@ -31,11 +35,8 @@ export const ClipList = () => {
 
       {clips.length === 0 && filters.length === 0 && (
         <>
-          <div className="text-xl text-muted-foreground">
-            Save handy values and snippets. Copy them to your clipboard with a single click.
-          </div>
           <ClipDialog>
-            <Button variant="default">Add now</Button>
+            <Button variant="default">Add the first clip</Button>
           </ClipDialog>
         </>
       )}
