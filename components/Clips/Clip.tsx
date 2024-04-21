@@ -33,7 +33,6 @@ export const Clip = (props: Props) => {
     if (!containerRef.current || !valueRef.current) {
       return;
     }
-    console.log(valueRef.current.scrollWidth, containerRef.current.clientWidth);
     // If accessed directly in spring, ref widths can be wrong because of an ongoing animation
     setDiff(valueRef.current.scrollWidth - containerRef.current.clientWidth);
   }, [clip]);
@@ -48,7 +47,7 @@ export const Clip = (props: Props) => {
 
     return {
       config: {
-        duration: 150,
+        duration: 50,
       },
       from: { paddingRight: showContents ? buttonPadding : paddingRight },
       to: { paddingRight: showContents ? paddingRight : buttonPadding },
@@ -95,11 +94,15 @@ export const Clip = (props: Props) => {
       <ClipValue
         style={style}
         className={cx(
-          'h-10 px-4 py-2 text-sm font-medium border-r-[1px] border-slate-800 bg-primary rounded-l-md transition-colors relative overflow-hidden',
+          'h-10 px-4 py-2 text-sm font-medium bg-primary rounded-l-md transition-colors relative overflow-hidden',
           'bg-primary hover:bg-primary/90',
           'transition-all',
           'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2',
-          'flex items-center'
+          'flex items-center',
+          'cursor-copy',
+          'after:absolute after:top-[8px] after:bottom-[8px] after:bg-muted-foreground after:w-[1px] after:right-0',
+          'hover:after:top-0 hover:after:bottom-0',
+          'hover:after:transition-all'
         )}
         href={clip.asLink ? clip.value : undefined}
         target={clip.newTab ? '_blank' : undefined}
@@ -127,7 +130,7 @@ export const Clip = (props: Props) => {
         </div>
       </ClipValue>
       <ClipDialog clipId={clip.uuid} onDelete={handleDelete}>
-        <button className="w-10 h-10 inline-flex justify-center items-center bg-primary hover:bg-primary/90 rounded-r-md transition-colors text-slate-700 hover:text-primary-foreground focus-visible:text-primary-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2">
+        <button className="w-10 h-10 inline-flex justify-center items-center bg-primary hover:bg-primary/90 rounded-r-md transition-colors text-muted-foreground hover:text-primary-foreground focus-visible:text-primary-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2">
           <Edit />
         </button>
       </ClipDialog>
