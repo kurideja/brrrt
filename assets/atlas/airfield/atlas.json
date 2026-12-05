@@ -1,0 +1,11 @@
+{
+  "title": "Airfield & ATC",
+  "default": true,
+  "surround": { "light": "#ccd0bd", "dark": "#252e2a" },
+  "highlights": ["#77bfd5", "#e5aa66", "#a9c383"],
+  "spriteTitles": {
+    "clip": ["Light aircraft", "Commuter aircraft", "Helicopter"],
+    "note": ["Hangar", "Operations building", "Quonset shed"]
+  },
+  "tasks": { "origin": { "x": -560, "y": 205 }, "columns": 4 }
+}

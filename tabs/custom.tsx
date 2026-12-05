@@ -1,13 +1,6 @@
-import './globals.css';
+import { createRoot } from 'react-dom/client';
 
-import { Main } from '@/components/Main';
+import { Cockpit } from '@/components/Cockpit/Cockpit';
+import '@/components/Cockpit/cockpit.css';
 
-const CustomTab = () => {
-  return (
-    <Main
-      config={{ enableUrlDetection: process.env.NODE_ENV === 'development', context: 'new-tab' }}
-    />
-  );
-};
-
-export default CustomTab;
+createRoot(document.getElementById('root')!).render(<Cockpit />);
