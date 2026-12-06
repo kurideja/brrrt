@@ -10,5 +10,5 @@
     "paths": { "@/*": ["./*"] },
     "types": ["react", "react-dom"]
   },
-  "include": ["tabs/custom.tsx", "tabs/theme-startup.ts", "components/Cockpit/**/*.tsx", "db/**/*.ts"]
+  "include": ["tabs/custom.tsx", "tabs/theme-startup.ts", "components/Notebook/**/*.tsx", "db/**/*.ts"]
 }

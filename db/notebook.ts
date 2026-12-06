@@ -15,7 +15,6 @@ export type Note = {
   beaconSize?: BeaconSize
   task?: boolean
   done?: boolean
-  pinned?: boolean
   discarded?: boolean
 }
 
@@ -30,7 +29,6 @@ export type Clip = {
   highlight?: NodeHighlight
   context?: string
   masked?: boolean
-  pinned?: boolean
   discarded?: boolean
 }
 
@@ -47,7 +45,7 @@ function legacyItems<T>(
   try {
     const ids: unknown = JSON.parse(localStorage.getItem(collection) ?? "[]")
     if (!Array.isArray(ids)) return []
-    return ids.flatMap((id) => {
+    return [...new Set(ids)].flatMap((id) => {
       if (typeof id !== "string") return []
       try {
         const item = JSON.parse(localStorage.getItem(prefix + id) ?? "null")
@@ -63,7 +61,7 @@ function legacyItems<T>(
   }
 }
 
-function plainText(html: string) {
+function legacyNoteContent(html: string) {
   const template = document.createElement("template")
   template.innerHTML = html
   template.content
@@ -72,24 +70,74 @@ function plainText(html: string) {
   template.content
     .querySelectorAll("br, p, div, li, pre, blockquote, h1, h2, h3, h4, h5, h6")
     .forEach((node) => node.after("\n"))
-  return (template.content.textContent ?? "").trimEnd()
+  return { body: (template.content.textContent ?? "").trimEnd(), hasImage: !!template.content.querySelector("img[src]") }
 }
 
-type LegacyStyle = "cool" | "warm" | "earth"
-const legacyHighlights: Record<LegacyStyle, NodeHighlight> = { cool: 1, warm: 2, earth: 3 }
+const legacyImportKey = "brrrt-original-import-complete"
 
-function upgradeHighlight(value: NodeHighlight | LegacyStyle | undefined) {
-  return typeof value === "string" ? legacyHighlights[value] : value
-}
-
-function upgradeRecords<T>(store: IDBObjectStore, convert: (value: T) => object) {
-  const request = store.openCursor()
-  request.onsuccess = () => {
-    const entry = request.result
-    if (!entry) return
-    entry.update(convert(entry.value))
-    entry.continue()
+async function importOriginalNotebook(db: IDBDatabase) {
+  try {
+    if (localStorage.getItem(legacyImportKey)) return
+  } catch {
+    return
   }
+
+  const originalNotes = legacyItems<{ title?: string; html?: string }>("notes", "note-")
+  const originalTasks = legacyItems<{ value?: string; complete?: boolean }>("todos", "todo-")
+  const originalClips = legacyItems<{ title?: string; value?: string; asLink?: boolean }>("clips", "clip-")
+  if (!originalNotes.length && !originalTasks.length && !originalClips.length) return
+
+  const now = Date.now()
+  const tx = db.transaction(["notes", "clips"], "readwrite")
+  const notes = tx.objectStore("notes")
+  const clips = tx.objectStore("clips")
+
+  originalNotes.forEach(([id, note], index) => {
+    const title = typeof note.title === "string" ? note.title : ""
+    const html = typeof note.html === "string" ? note.html : ""
+    const { body, hasImage } = legacyNoteContent(html)
+    if (!title && !body && !hasImage) return
+    const saved = notes.get(id)
+    saved.onsuccess = () => {
+      const current: Note | undefined = saved.result
+      if (!current) notes.put({ id, title, body, html, created: now + index, updated: now + index } satisfies Note)
+      // Earlier imports saved only plain text. Restore HTML if the note still matches that import.
+      else if (!current.task && !current.beacon && current.html === undefined && current.title === title && current.body === body) {
+        notes.put({ ...current, html })
+      }
+    }
+  })
+
+  originalTasks.forEach(([id, task], index) => {
+    const body = task.value
+    if (typeof body !== "string" || !body.trim()) return
+    const saved = notes.get(id)
+    saved.onsuccess = () => {
+      if (saved.result) return
+      notes.put({
+        id, title: "", body, task: true, done: task.complete === true,
+        created: now + index, updated: now + index,
+      } satisfies Note)
+    }
+  })
+
+  originalClips.forEach(([id, clip], index) => {
+    if (typeof clip.value !== "string") return
+    const saved = clips.get(id)
+    saved.onsuccess = () => {
+      if (saved.result) return
+      clips.add({
+        id, title: typeof clip.title === "string" ? clip.title : "",
+        kind: "text", content: clip.value, action: clip.asLink ? "open" : "copy", created: now + index,
+      } satisfies Clip)
+    }
+  })
+
+  await new Promise<void>((resolve, reject) => {
+    tx.oncomplete = () => resolve()
+    tx.onabort = () => reject(tx.error)
+  })
+  try { localStorage.setItem(legacyImportKey, "1") } catch { /* The import can safely retry. */ }
 }
 
 let connection: Promise<IDBDatabase> | undefined
@@ -102,70 +150,15 @@ function openNotebook() {
     request.onblocked = () => reject(new Error("Close older Brrrt tabs to finish the upgrade."))
     request.onupgradeneeded = (event) => {
       const db = request.result
-      const tx = request.transaction!
       if (event.oldVersion < 2) {
         db.createObjectStore("media", { keyPath: "id" })
         db.createObjectStore("zones", { keyPath: "id" })
         db.createObjectStore("placements", { keyPath: "id" }).createIndex("zoneId", "zoneId")
       }
-      if (event.oldVersion > 0) {
-        type OldNote = Omit<Note, "highlight"> & { highlight?: NodeHighlight | LegacyStyle }
-        type OldClip = Omit<Clip, "content" | "highlight"> & { content?: string | Blob; highlight?: NodeHighlight | LegacyStyle; marker?: string }
-        upgradeRecords<OldNote>(tx.objectStore("notes"), ({ highlight, ...note }) => ({
-          ...note,
-          created: note.created ?? note.updated,
-          highlight: upgradeHighlight(highlight),
-        }))
-        const media = tx.objectStore("media")
-        upgradeRecords<OldClip>(tx.objectStore("clips"), ({ marker, content, highlight, ...clip }) => {
-          const sprite = clip.sprite ?? (marker === "card" || marker === "pilot" ? "alternate"
-            : marker === "key" || marker === "robot" ? "compact" : undefined)
-          const appearance = { sprite, highlight: upgradeHighlight(highlight) }
-          if (content instanceof Blob) {
-            media.add({ id: clip.id, original: content } satisfies Media)
-            return { ...clip, ...appearance }
-          }
-          return { ...clip, ...appearance, content }
-        })
+      if (event.oldVersion !== 0) return
 
-        const placements = tx.objectStore("placements")
-        const legacyTrack = placements.get("task-track")
-        legacyTrack.onsuccess = () => {
-          if (!legacyTrack.result) return
-          const atlasTrack = placements.get("task-track:airfield")
-          atlasTrack.onsuccess = () => {
-            if (!atlasTrack.result) placements.put({ ...legacyTrack.result, id: "task-track:airfield" })
-            placements.delete("task-track")
-          }
-        }
-        return
-      }
-      const notes = request.result.createObjectStore("notes", { keyPath: "id" })
-      const clips = request.result.createObjectStore("clips", { keyPath: "id" })
-      const now = Date.now()
-
-      legacyItems<{ title?: string; html?: string }>("notes", "note-").forEach(
-        ([id, note], index) => {
-          const title = typeof note.title === "string" ? note.title : ""
-          const body = typeof note.html === "string" ? plainText(note.html) : ""
-          if (title || body)
-            notes.put({ id, title, body, updated: now + index, created: now + index } satisfies Note)
-        }
-      )
-      legacyItems<{ title?: string; value?: string; asLink?: boolean }>("clips", "clip-").forEach(
-        ([id, clip], index) => {
-          if (typeof clip.value !== "string") return
-          const title = typeof clip.title === "string" ? clip.title : ""
-          clips.put({
-            id,
-            title,
-            kind: "text",
-            content: clip.value,
-            action: clip.asLink ? "open" : "copy",
-            created: now + index
-          } satisfies Clip)
-        }
-      )
+      db.createObjectStore("notes", { keyPath: "id" })
+      db.createObjectStore("clips", { keyPath: "id" })
     }
     request.onsuccess = () => {
       const db = request.result
@@ -173,7 +166,10 @@ function openNotebook() {
         db.close()
         connection = undefined
       }
-      resolve(db)
+      void importOriginalNotebook(db).then(() => resolve(db), (error) => {
+        db.close()
+        reject(error)
+      })
     }
   }).catch((error) => {
     connection = undefined

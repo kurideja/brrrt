@@ -64,7 +64,7 @@ export function mapPositions(items: Item[], placements: Placement[], zones: Zone
   return positions
 }
 
-export const taskTrackId = "task-track"
+export const taskChainKey = "task-track"
 
 function taskRowSpacing(count: number, { columns, spacing }: Atlas["tasks"]) {
   return Math.min(108, 375 / Math.max(1, Math.ceil(count / columns) - 1)) * spacing / 128
@@ -150,7 +150,7 @@ function groupOffset(pieces: { point: Point }[], x: number, y: number, diorama =
   return { x, y }
 }
 
-export function AtlasMap({ atlas, dark, items, positions, zones, selected, locate, previewTask, onTaskPreview, placing, onSelect, onActivate, onClipAction, onConfigure, beaconEditor, onBeaconText, onSaveBeacon, onChooseTool, onCreate, onAddTask, onMove, onMoveGroup, onDiscardSelection, onNodeStyle, onDismiss, viewCenter, onZoomFocus, onAddAt, ready, taskOrder, taskLinks, taskOrigin, onMoveTaskTrack, beaconMembers, contextFor, subtitleFor, appearanceControls }: {
+export function AtlasMap({ atlas, dark, items, positions, zones, selected, locate, previewTask, onTaskPreview, placing, onSelect, onActivate, onClipAction, onConfigure, beaconEditor, onBeaconText, onSaveBeacon, onChooseTool, onCreate, onAddTask, onMove, onMoveGroup, onDiscardSelection, onNodeStyle, onDismiss, viewCenter, onZoomFocus, onAddAt, ready, taskOrder, taskLinks, taskOrigin, onMoveTaskChain, beaconMembers, contextFor, subtitleFor, appearanceControls }: {
   atlas: Atlas
   dark: boolean
   appearanceControls: ReactNode
@@ -160,7 +160,7 @@ export function AtlasMap({ atlas, dark, items, positions, zones, selected, locat
   taskOrder: Map<string, number>
   taskLinks: ReturnType<typeof taskSequence>["links"]
   taskOrigin: Point
-  onMoveTaskTrack: (point: Point) => void
+  onMoveTaskChain: (point: Point) => void
   zones: Zone[]
   selected?: string
   previewTask?: string
@@ -332,7 +332,7 @@ export function AtlasMap({ atlas, dark, items, positions, zones, selected, locat
   function locateTarget(): Point {
     const { width, height } = size.current
     const middle = height / 2
-    const drawers = [...(surface.current?.closest(".village")?.querySelectorAll(".drawer") ?? [])]
+    const drawers = [...(surface.current?.closest(".notebook")?.querySelectorAll(".drawer") ?? [])]
       .map((drawer) => drawer.getBoundingClientRect())
       .filter(({ width, top, bottom }) => width > 0 && top < middle && bottom > middle)
       .sort((a, b) => a.left - b.left)
@@ -458,7 +458,7 @@ export function AtlasMap({ atlas, dark, items, positions, zones, selected, locat
         const x = destination.x - anchor.x
         const y = destination.y - anchor.y
         if (taskOrder.has(pieces[0].id)) {
-          onMoveTaskTrack(constrainTaskOrigin({ x: taskOrigin.x + x, y: taskOrigin.y + y }, taskOrder.size, atlas.tasks, atlas.diorama))
+          onMoveTaskChain(constrainTaskOrigin({ x: taskOrigin.x + x, y: taskOrigin.y + y }, taskOrder.size, atlas.tasks, atlas.diorama))
         } else {
           const offset = groupOffset(pieces, x, y, atlas.diorama)
           onMoveGroup(pieces.map(({ id, point }) => ({ id, x: point.x + offset.x, y: point.y + offset.y })))
@@ -474,7 +474,7 @@ export function AtlasMap({ atlas, dark, items, positions, zones, selected, locat
     if ((!pan && event.button !== 0) || !event.isPrimary) return
     if (pan) event.preventDefault()
     if (key) event.stopPropagation()
-    const origin = key === taskTrackId ? taskOrigin : key ? positions.get(key) : camera.current
+    const origin = key === taskChainKey ? taskOrigin : key ? positions.get(key) : camera.current
     if (!origin) return
     const keys = key ? (picked.has(key) ? [...picked] : [key]) : []
     const pieces = keys.flatMap((id) => {
@@ -490,7 +490,7 @@ export function AtlasMap({ atlas, dark, items, positions, zones, selected, locat
     return { left: Math.min(start.x, end.x), right: Math.max(start.x, end.x), top: Math.min(start.y, end.y), bottom: Math.max(start.y, end.y) }
   }
 
-  function trackDestination(drag: Gesture, x: number, y: number) {
+  function taskChainDestination(drag: Gesture, x: number, y: number) {
     const { zoom } = camera.current!
     return constrainTaskOrigin({
       x: drag.origin.x + (x - drag.start.x) / zoom,
@@ -507,10 +507,10 @@ export function AtlasMap({ atlas, dark, items, positions, zones, selected, locat
     if (!drag.moved) {
       drag.moved = true
       event.currentTarget.setPointerCapture(event.pointerId)
-      if (selecting && drag.key && drag.key !== taskTrackId && !picked.has(drag.key)) setPicked(new Set([drag.key]))
+      if (selecting && drag.key && drag.key !== taskChainKey && !picked.has(drag.key)) setPicked(new Set([drag.key]))
     }
-    if (drag.key === taskTrackId) {
-      const point = trackDestination(drag, event.clientX, event.clientY)
+    if (drag.key === taskChainKey) {
+      const point = taskChainDestination(drag, event.clientX, event.clientY)
       layer.current?.style.setProperty("--task-drag-x", `${point.x - taskOrigin.x}px`)
       layer.current?.style.setProperty("--task-drag-y", `${point.y - taskOrigin.y}px`)
     } else if (drag.key) {
@@ -554,10 +554,10 @@ export function AtlasMap({ atlas, dark, items, positions, zones, selected, locat
       field?.style.removeProperty("--drag-y")
     }
     if (!drag.moved) return
-    if (drag.key === taskTrackId) {
+    if (drag.key === taskChainKey) {
       layer.current?.style.removeProperty("--task-drag-x")
       layer.current?.style.removeProperty("--task-drag-y")
-      if (commit && insideViewport(screen(event.clientX, event.clientY))) onMoveTaskTrack(trackDestination(drag, event.clientX, event.clientY))
+      if (commit && insideViewport(screen(event.clientX, event.clientY))) onMoveTaskChain(taskChainDestination(drag, event.clientX, event.clientY))
       return
     }
     if (drag.key && commit && insideViewport(screen(event.clientX, event.clientY))) {
@@ -707,7 +707,7 @@ export function AtlasMap({ atlas, dark, items, positions, zones, selected, locat
         {taskLinks.map((link, index) => <span key={index} aria-hidden="true"
           className={`map-task-link ${link.height ? "vertical" : "horizontal"}`}
           style={{ left: link.left, top: link.top, width: link.width || undefined, height: link.height || undefined }}
-          onPointerDown={(event) => { if (!placing) begin(event, taskTrackId) }}
+          onPointerDown={(event) => { if (!placing) begin(event, taskChainKey) }}
           onDoubleClick={(event) => event.stopPropagation()} />)}
         {zones.map((zone) => {
           const point = legacyPoint(zone.sector)
@@ -756,7 +756,7 @@ export function AtlasMap({ atlas, dark, items, positions, zones, selected, locat
               if (!(event.target instanceof HTMLElement) || !event.target.matches(":focus-visible")) return
               const rect = event.currentTarget.getBoundingClientRect()
               const hit = document.elementFromPoint(rect.left + rect.width / 2, rect.top + rect.height / 2)
-              if (!hit || hit.closest(".drawer, .village-toolbar, .map-navigation, .node-palette")) {
+              if (!hit || hit.closest(".drawer, .notebook-toolbar, .map-navigation, .node-palette")) {
                 center(point, camera.current?.zoom, locateTarget())
               }
             }}
@@ -767,7 +767,7 @@ export function AtlasMap({ atlas, dark, items, positions, zones, selected, locat
               if (task && placing) {
                 event.stopPropagation()
                 suppressClick.current = false
-              } else begin(event, task ? taskTrackId : key)
+              } else begin(event, task ? taskChainKey : key)
             }}
             onClick={(event) => {
               event.stopPropagation()
@@ -788,7 +788,7 @@ export function AtlasMap({ atlas, dark, items, positions, zones, selected, locat
                 const offset = directions[event.key]
                 if (offset) {
                   event.preventDefault()
-                  onMoveTaskTrack(constrainTaskOrigin({ x: taskOrigin.x + offset.x, y: taskOrigin.y + offset.y }, taskOrder.size, atlas.tasks, atlas.diorama))
+                  onMoveTaskChain(constrainTaskOrigin({ x: taskOrigin.x + offset.x, y: taskOrigin.y + offset.y }, taskOrder.size, atlas.tasks, atlas.diorama))
                   return
                 }
               }
@@ -870,7 +870,7 @@ export function AtlasMap({ atlas, dark, items, positions, zones, selected, locat
             event.dataTransfer.setData(nodeTransfer, kind)
             event.dataTransfer.effectAllowed = "copy"
           }}><Icon size={17} aria-hidden="true" /><span>Place {label.toLowerCase()}</span></button>)}
-        <button type="button" disabled={!ready} className="task-palette-button" title="Add to the to-do lane"
+        <button type="button" disabled={!ready} className="task-palette-button" title="Add a to-do"
           onClick={onAddTask}><ListTodo size={17} aria-hidden="true" /><span>Add to-do</span></button>
       </>}
     </div>

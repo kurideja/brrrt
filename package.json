@@ -2,12 +2,18 @@
   "name": "brrrt",
   "version": "0.0.1",
   "private": true,
+  "packageManager": "pnpm@10.34.0",
   "description": "A local field notebook for your browser's new tab",
   "scripts": {
     "build": "node scripts/build.mjs",
+    "build:web": "node scripts/build.mjs web",
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
+    "@tiptap/core": "3.31.3",
+    "@tiptap/extension-image": "3.31.3",
+    "@tiptap/pm": "3.31.3",
+    "@tiptap/starter-kit": "3.31.3",
     "lucide-react": "0.292.0",
     "react": "18.2.0",
     "react-dom": "18.2.0"

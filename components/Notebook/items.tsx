@@ -7,12 +7,16 @@ export type Item = { type: "notes"; value: Note } | { type: "clips"; value: Clip
 
 export const itemKey = (item: Item) => `${item.type}:${item.value.id}`
 
+export function noteTitle(note: Note) {
+  if (note.title.trim()) return note.title.trim()
+  if (note.beacon) return "Untitled beacon"
+  return note.body.split("\n").find((line) => line.trim())?.trim().slice(0, 90) || "Untitled note"
+}
+
 export function itemTitle(item: Item) {
-  const { value } = item
-  if (value.title.trim()) return value.title.trim()
-  if (item.type === "notes" && item.value.beacon) return "Untitled beacon"
-  if (item.type === "notes") return item.value.body.split("\n").find((line) => line.trim())?.trim().slice(0, 90) || "Untitled note"
+  if (item.type === "notes") return noteTitle(item.value)
   const clip = item.value
+  if (clip.title.trim()) return clip.title.trim()
   if (clip.kind === "text") {
     if (clip.masked) return "Hidden text clip"
     return webLink(clip.content ?? "")?.hostname || clip.content?.trim().split("\n")[0]?.slice(0, 65) || "Text clip"

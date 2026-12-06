@@ -1,16 +1,17 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type ClipboardEvent, type DragEvent, type KeyboardEvent } from "react"
 import {
-  ArrowDown, Bookmark, Check, ChevronLeft, ChevronRight, Clipboard, ClipboardPaste, Clock3, Copy, ExternalLink, FileText, ListTodo, MapPin, Monitor, Moon, Radio, RadioTower, Search, Sun, Trash2, Undo2, Upload, X,
+  ArrowDown, Check, ChevronLeft, ChevronRight, Clipboard, ClipboardPaste, Clock3, Copy, ExternalLink, FileText, ListTodo, MapPin, Monitor, Moon, Radio, RadioTower, Search, Sun, Trash2, Undo2, Upload, X,
 } from "lucide-react"
 import {
   addClips, addItems, addNoteAt, ensurePositions, noteDraftPrefix, readItems, recoverNoteDrafts, saveNoteContent, savePositions, setItemsDiscarded, stageNoteContent, updateItem,
   type Clip, type Media, type Note, type Placement, type Zone,
 } from "@/db/notebook"
 import { resolveTheme, savedTheme, themeKey, uiThemes } from "@/lib/theme"
-import { AtlasMap, mapPositions, nodeTransfer, pieceTransfer, taskSequence, taskTrackId, type NodeKind } from "./AtlasMap"
+import { AtlasMap, mapPositions, nodeTransfer, pieceTransfer, taskSequence, taskChainKey, type NodeKind } from "./AtlasMap"
 import { beaconSize, beaconSizes } from "./beacons"
-import { Dock, TaskLane } from "./Dock"
-import { Inspector } from "./Inspector"
+import { NotesDrawer } from "./NotesDrawer"
+import { TasksDrawer } from "./TasksDrawer"
+import { ClipDetails } from "./ClipDetails"
 import { moveListFocus, submitOnShortcut } from "./keyboard"
 import { noteBuilding, type NodeAppearanceChange } from "./Pieces"
 import { actionLabel, ItemIcon, itemKey, itemTitle, MediaView, type Item } from "./items"
@@ -20,15 +21,15 @@ import { copyClip, downloadClip, mediaCapture, textCapture, webLink, type Captur
 
 type Data = { notes: Note[]; clips: Clip[]; zones: Zone[]; placements: Placement[] }
 type Store = keyof Data
-type Feed = "inbox" | "timeline" | "bookmarks" | "discarded"
+type Feed = "inbox" | "timeline" | "discarded"
 
 const themeOptions = [
   { id: "auto", title: "System", icon: Monitor },
   ...uiThemes.map((theme) => ({ ...theme, icon: theme.scheme === "light" ? Sun : Moon })),
 ]
 
-const groupNames: Record<Feed, string> = { inbox: "Clips", timeline: "Timeline", bookmarks: "Bookmarks", discarded: "Discarded" }
-const feedIcons = { inbox: Clipboard, timeline: Clock3, bookmarks: Bookmark, discarded: Trash2 }
+const groupNames: Record<Feed, string> = { inbox: "Clips", timeline: "Timeline", discarded: "Discarded" }
+const feedIcons = { inbox: Clipboard, timeline: Clock3, discarded: Trash2 }
 const normalize = (value: string) => value.normalize("NFD").replace(/\p{Diacritic}/gu, "").toLowerCase()
 const timestamp = (item: Item) => item.type === "notes" ? item.value.created ?? item.value.updated : item.value.created
 const clock = new Intl.DateTimeFormat(undefined, { hour: "2-digit", minute: "2-digit" })
@@ -77,7 +78,7 @@ function useLocalToggle(key: string) {
   return [open, setOpenState] as const
 }
 
-export function Cockpit() {
+export function Notebook() {
   const [theme, setTheme] = useState(savedTheme)
   const [atlas, setAtlas] = useState(savedAtlas)
   const [systemDark, setSystemDark] = useState(() => matchMedia("(prefers-color-scheme: dark)").matches)
@@ -133,7 +134,7 @@ export function Cockpit() {
     return () => window.clearTimeout(timer)
   }, [notice])
   const [selectedId, setSelectedId] = useState<string | null | undefined>(savedNote)
-  const [taskLaneOpen, saveTaskLaneOpen] = useLocalToggle("brrrt-widget-todos")
+  const [tasksDrawerOpen, saveTasksDrawerOpen] = useLocalToggle("brrrt-widget-todos")
   const [taskFocus, setTaskFocus] = useState(0)
   const [editorFocus, setEditorFocus] = useState(0)
   const [selectedPiece, setSelectedPiece] = useState<string>()
@@ -163,8 +164,8 @@ export function Cockpit() {
   const activeDrawer = (
     (lastDrawer === "clipboard" && clipboardOpen) ||
     (lastDrawer === "notes" && notesOpen) ||
-    (lastDrawer === "tasks" && taskLaneOpen)
-  ) ? lastDrawer : clipboardOpen ? "clipboard" : notesOpen ? "notes" : taskLaneOpen ? "tasks" : undefined
+    (lastDrawer === "tasks" && tasksDrawerOpen)
+  ) ? lastDrawer : clipboardOpen ? "clipboard" : notesOpen ? "notes" : tasksDrawerOpen ? "tasks" : undefined
 
   function setClipboardOpen(open: boolean) {
     saveClipboardOpen(open)
@@ -178,8 +179,8 @@ export function Cockpit() {
     else notesToggle.current?.focus()
   }
 
-  function setTaskLaneOpen(open: boolean) {
-    saveTaskLaneOpen(open)
+  function setTasksDrawerOpen(open: boolean) {
+    saveTasksDrawerOpen(open)
     if (!open) setPreviewTask(undefined)
     if (open) setLastDrawer("tasks")
     else tasksToggle.current?.focus()
@@ -321,9 +322,9 @@ export function Cockpit() {
   const taskKeys = new Set(allItems.filter((item) => item.type === "notes" && item.value.task).map(itemKey))
   const itemIndex = new Map(activeItems.map((item) => [itemKey(item), item]))
   const placements = new Map(data.placements.map((placement) => [placement.id, placement]))
-  const trackId = `${taskTrackId}:${atlas.id}`
-  const track = placements.get(trackId)
-  const sequence = taskSequence(mapTasks, atlas.tasks, track?.x !== undefined && track.y !== undefined ? { x: track.x, y: track.y } : undefined, atlas.diorama)
+  const taskChainPlacementId = `${taskChainKey}:${atlas.id}`
+  const taskChainPlacement = placements.get(taskChainPlacementId)
+  const sequence = taskSequence(mapTasks, atlas.tasks, taskChainPlacement?.x !== undefined && taskChainPlacement.y !== undefined ? { x: taskChainPlacement.x, y: taskChainPlacement.y } : undefined, atlas.diorama)
   const zoneIndex = new Map(data.zones.map((zone) => [zone.id, zone]))
   const zoneOf = (item: Item) => taskKeys.has(itemKey(item)) ? undefined : zoneIndex.get(placements.get(itemKey(item))?.zoneId ?? "")
   const mapKeys = new Set(mapItems.map(itemKey))
@@ -427,9 +428,7 @@ export function Cockpit() {
     })
   }, [ready, data.clips, data.notes, data.placements, data.zones, placementSpacing])
   const inbox = activeItems.filter((item) => item.type === "clips")
-  const feedItems = feed === "inbox" || feed === "timeline" ? inbox
-    : feed === "bookmarks" ? inbox.filter((item) => item.value.pinned)
-    : allItems.filter((item) => item.value.discarded)
+  const feedItems = feed === "discarded" ? allItems.filter((item) => item.value.discarded) : inbox
   function byZoomDistance<T>(items: T[], keyFor: (item: T) => string) {
     const focus = zoomFocus
     if (!focus) return items
@@ -440,7 +439,7 @@ export function Cockpit() {
     }).sort((a, b) => a.distance === b.distance ? 0 : a.distance - b.distance).map(({ item }) => item)
   }
 
-  const sortedFeedItems = clipboardOpen && (feed === "inbox" || feed === "bookmarks")
+  const sortedFeedItems = clipboardOpen && feed === "inbox"
     ? byZoomDistance(feedItems, itemKey) : feedItems
 
   function newPosition(id: string, origin: Point, occupied = [...placedPositions.values()]): Placement {
@@ -622,7 +621,7 @@ export function Cockpit() {
       setSelectedPiece(itemKey(item))
       if (item.value.task) {
         setEditingTask(item.value.id)
-        setTaskLaneOpen(true)
+        setTasksDrawerOpen(true)
       } else {
         setNotesOpen(true)
         setSelectedId(item.value.id)
@@ -706,10 +705,10 @@ export function Cockpit() {
     if (await saveCaptures([capture], point)) configure({ type: "clips", value: capture.clip })
   }
 
-  async function moveTaskTrack(point: Point) {
+  async function moveTaskChain(point: Point) {
     if (point.x === sequence.origin.x && point.y === sequence.origin.y) return
-    const placement = { id: trackId, ...point }
-    setData((current) => ({ ...current, placements: [...current.placements.filter((item) => item.id !== trackId), placement] }))
+    const placement = { id: taskChainPlacementId, ...point }
+    setData((current) => ({ ...current, placements: [...current.placements.filter((item) => item.id !== taskChainPlacementId), placement] }))
     if (!await persist(["placements"], () => savePositions([placement]))) {
       await refresh("placements").catch(() => {})
     }
@@ -752,7 +751,7 @@ export function Cockpit() {
   const inspectedItem = editingClip ? itemIndex.get(editingClip) : undefined
   const clipDetail = inspectedItem?.type === "clips" && !inspectedItem.value.discarded ? inspectedItem : undefined
 
-  return <div className="cockpit village" style={atlasUiStyle(atlas, appearance.scheme)} data-theme={appearance.id} data-color-scheme={appearance.scheme} onPaste={capturePaste} onKeyDown={(event) => {
+  return <div className="notebook" style={atlasUiStyle(atlas, appearance.scheme)} data-theme={appearance.id} data-color-scheme={appearance.scheme} onPaste={capturePaste} onKeyDown={(event) => {
     if (event.key === "Escape" && addMenu) { setAddMenu(undefined); return }
     if (event.key === "Escape" && placing) { setPlacing(undefined); setNotice(""); return }
     if (event.key === "Escape" && beaconEditor) {
@@ -761,7 +760,7 @@ export function Cockpit() {
     }
     if (event.key === "Escape" && !event.nativeEvent.isComposing) {
       const editor = clipDetail && clipboardOpen ? ".item-menu"
-        : editingTask && taskLaneOpen ? ".task-edit"
+        : editingTask && tasksDrawerOpen ? ".task-edit"
         : selectedItem?.type === "notes" && notesOpen && note?.id === selectedItem.value.id ? ".notes-drawer" : undefined
       const target = event.target
       const clipMapFocus = target instanceof HTMLElement && !target.closest(".map-surface.selecting") &&
@@ -788,7 +787,7 @@ export function Cockpit() {
             setClipOrigin(undefined)
             setComposing(false)
           } else if (drawer.classList.contains("notes-drawer")) setNotesOpen(false)
-          else setTaskLaneOpen(false)
+          else setTasksDrawerOpen(false)
           event.preventDefault()
           return
         }
@@ -800,7 +799,7 @@ export function Cockpit() {
       searchInput.current?.focus()
     }
   }}>
-    <header className="village-toolbar">
+    <header className="notebook-toolbar">
       <div className="toolbar-left toolbar-zone" role="group" aria-label="Clipboard actions">
         <span className="wordmark"><Radio size={17} aria-hidden="true" /><span>Brrrt</span></span>
         <button type="button" className="button primary" disabled={!ready || capturing} onClick={() => void pasteClip()} aria-label="Quick paste" title="Quick paste"><ClipboardPaste size={17} /> <span>Quick paste</span></button>
@@ -833,8 +832,8 @@ export function Cockpit() {
       </div>
       <div className="toolbar-right toolbar-zone" role="group" aria-label="Notebook panels">
         <button type="button" className="button" aria-pressed={notesOpen && (!compact || activeDrawer === "notes")} ref={notesToggle} onClick={() => toggleDrawer("notes", notesOpen, setNotesOpen)}><FileText size={17} /> Notes</button>
-        <button type="button" className="button" aria-pressed={taskLaneOpen && (!compact || activeDrawer === "tasks")}
-          ref={tasksToggle} onClick={() => toggleDrawer("tasks", taskLaneOpen, setTaskLaneOpen)}><ListTodo size={17} /> To-dos</button>
+        <button type="button" className="button" aria-pressed={tasksDrawerOpen && (!compact || activeDrawer === "tasks")}
+          ref={tasksToggle} onClick={() => toggleDrawer("tasks", tasksDrawerOpen, setTasksDrawerOpen)}><ListTodo size={17} /> To-dos</button>
       </div>
     </header>
     {addMenu && <div className="add-menu" role="group" aria-label="Add to map"
@@ -853,7 +852,7 @@ export function Cockpit() {
     <div className={notesOpen && notesExpanded ? "workspace-drawers notes-expanded" : "workspace-drawers"} data-active-drawer={activeDrawer}>
       {clipboardOpen && <aside className={`drawer clipboard-drawer ${clipDetail ? "editing-clip" : ""}`} aria-label="Clipboard drawer">
         <header className="drawer-heading"><h2><Clipboard size={17} /> Clipboard</h2><button type="button" className="icon-btn" aria-label="Close clipboard" onClick={() => { setClipboardOpen(false); setClipOrigin(undefined); setComposing(false) }}><X size={16} /></button></header>
-        {clipDetail ? <Inspector key={itemKey(clipDetail)} item={clipDetail}
+        {clipDetail ? <ClipDetails key={itemKey(clipDetail)} item={clipDetail}
           onUpdate={(changes) => persist(["clips"], () => updateItem("clips", clipDetail.value.id, changes))}
           onLocate={() => locate(clipDetail)} onAction={() => void reuse(clipDetail)}
           onDownload={(clip) => { void downloadClip(clip).catch(() => setNotice("Could not download this file.")) }}
@@ -882,7 +881,7 @@ export function Cockpit() {
             {(Object.keys(groupNames) as Feed[]).map((group) => {
               const Icon = feedIcons[group]
               return <button key={group} type="button" aria-pressed={feed === group} title={groupNames[group]} aria-label={groupNames[group]}
-                onClick={() => { setFeed(group); setFeedLimit(12) }}><Icon size={16} /><span>{group === "inbox" ? "Clips" : groupNames[group]}</span></button>
+                onClick={() => { setFeed(group); setFeedLimit(12) }}><Icon size={16} /><span>{groupNames[group]}</span></button>
             })}
           </div>
           {feedItems.length === 0 && <p className="drawer-empty">{feed === "discarded" ? "No discarded items." : "Nothing here yet."}</p>}
@@ -901,7 +900,7 @@ export function Cockpit() {
                     onClick={() => feed === "discarded" ? void discard(item, false) : (configure(item), locate(item))}>
                     <ItemBadge item={item} />
                     <span className="result-text"><strong>{itemTitle(item)}</strong><small>{[contextOf(item), item.type === "clips" && captureDate.format(timestamp(item))].filter(Boolean).join(" · ")}</small></span>
-                    {feed === "discarded" ? <span className="item-action">Restore</span> : item.value.pinned && <Bookmark size={14} className="pinned" />}
+                    {feed === "discarded" && <span className="item-action">Restore</span>}
                   </button>
                   {feed !== "discarded" && <button type="button" className="icon-btn clip-action" aria-label={`${actionLabel(item)} ${itemTitle(item)}`}
                     title={actionLabel(item)} onClick={() => void reuse(item)}>{actionLabel(item) === "Open link" ? <ExternalLink size={15} /> : item.type === "clips" && item.value.kind === "audio" ? <ItemIcon item={item} size={15} /> : <Copy size={15} />}</button>}
@@ -914,18 +913,18 @@ export function Cockpit() {
         </>}
       </aside>}
       <div className="notebook-drawers">
-        {notesOpen && <Dock ready={ready} notes={byZoomDistance([...notes].reverse(), (item) => `notes:${item.id}`)} note={note} focus={editorFocus}
+        {notesOpen && <NotesDrawer ready={ready} notes={byZoomDistance([...notes].reverse(), (item) => `notes:${item.id}`)} note={note} focus={editorFocus}
           expanded={notesExpanded} onToggleExpanded={() => setNotesExpanded(!notesExpanded)}
           onSelect={(id) => { setEditorFocus(0); setSelectedId(id); setSelectedPiece(`notes:${id}`) }} onNew={() => void newNote()}
           onEdit={editNote}
           onRename={(id, title) => persist(["notes"], () => updateItem("notes", id, { title }), "Could not save your note title.")}
           onDiscard={(value) => void discard({ type: "notes", value })} onLocate={(value) => locate({ type: "notes", value })}
           onClose={() => setNotesOpen(false)} />}
-        <TaskLane ready={ready} open={taskLaneOpen} focus={taskFocus}
-          tasks={taskLaneOpen ? byZoomDistance(tasks, (item) => `notes:${item.id}`) : tasks}
+        <TasksDrawer ready={ready} open={tasksDrawerOpen} focus={taskFocus}
+          tasks={tasksDrawerOpen ? byZoomDistance(tasks, (item) => `notes:${item.id}`) : tasks}
           taskNumber={(item) => taskOrder.get(`notes:${item.id}`)}
           activeTask={editingTask}
-          onClose={() => setTaskLaneOpen(false)}
+          onClose={() => setTasksDrawerOpen(false)}
           onSelect={(id) => {
             setSelectedPiece(`notes:${id}`)
             setEditingTask(id)
@@ -941,7 +940,7 @@ export function Cockpit() {
           onDiscard={(task) => void discard({ type: "notes", value: task })} />
       </div>
     </div>
-    <AtlasMap atlas={atlas} dark={dark} ready={ready} viewCenter={viewCenter} onZoomFocus={updateZoomFocus} beaconMembers={beaconMembers} contextFor={contextOf} subtitleFor={mapSubtitle} onAddAt={(point, screen) => { if (ready) setAddMenu({ point, screen }) }} items={[...activeMapItems, ...mapTasks]} positions={positions} taskOrder={taskOrder} taskLinks={sequence.links} taskOrigin={sequence.origin} onMoveTaskTrack={(point) => void moveTaskTrack(point)} zones={data.zones} selected={selectedPiece} locate={locating} onTaskPreview={setPreviewTask} previewTask={previewTask} placing={placing}
+    <AtlasMap atlas={atlas} dark={dark} ready={ready} viewCenter={viewCenter} onZoomFocus={updateZoomFocus} beaconMembers={beaconMembers} contextFor={contextOf} subtitleFor={mapSubtitle} onAddAt={(point, screen) => { if (ready) setAddMenu({ point, screen }) }} items={[...activeMapItems, ...mapTasks]} positions={positions} taskOrder={taskOrder} taskLinks={sequence.links} taskOrigin={sequence.origin} onMoveTaskChain={(point) => void moveTaskChain(point)} zones={data.zones} selected={selectedPiece} locate={locating} onTaskPreview={setPreviewTask} previewTask={previewTask} placing={placing}
       onSelect={(item) => setSelectedPiece(itemKey(item))}
       onActivate={activateNode} onClipAction={(item) => void reuse(item)} onConfigure={configure}
       beaconEditor={beaconEditor} onBeaconText={(text) => setBeaconEditor((current) => current && { ...current, text })}
@@ -975,7 +974,7 @@ export function Cockpit() {
       </>} onCreate={(kind, point) => void createNode(kind, point)}
       onAddTask={() => {
         setPlacing(undefined)
-        setTaskLaneOpen(true)
+        setTasksDrawerOpen(true)
         setSelectedPiece(undefined)
         setTaskFocus((value) => value + 1)
       }}

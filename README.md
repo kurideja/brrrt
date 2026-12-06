@@ -10,6 +10,14 @@ Brrrt turns Chrome’s new tab into a spatial notebook. The atlas gives notes, c
 
 If Brrrt is already loaded from that folder, click **Reload** on its extension card and open a fresh tab. Keep the same extension ID to retain your IndexedDB data.
 
+## Deploy the website
+
+Run `pnpm build:web` to build the standalone Notebook in `build/web`. Serve that directory at the root of a website. The hosted Notebook keeps its own local data in the browser, and clipboard access follows the browser’s site permissions.
+
+In Vercel, import this Git repository or connect it to your existing project. Use the repository root as the **Root Directory**, and select the branch you want to use for production. Leave **Install Command** on automatic and set `ENABLE_EXPERIMENTAL_COREPACK=1` for Preview and Production so Vercel uses the pnpm version pinned in `package.json`. The checked-in `vercel.json` selects the **Other** framework preset, runs `pnpm build:web`, and serves `build/web`. Deploy or redeploy the project after these files reach the production branch.
+
+GitHub Actions checks both builds on pushes and pull requests. Run **Submit to Web Store** manually in GitHub Actions to package and submit the Chrome extension.
+
 ## Use the map
 
 - Drag the map or the space around it to pan, including at the widest zoom. Middle-button drag pans while Select mode is active. You can pull nodes out from behind an open Notes drawer. Use the wheel or trackpad to zoom at the pointer, or use the controls at the bottom right. The map supports arrow keys and plus or minus when focused. New tabs reopen the last map location and zoom.
@@ -36,4 +44,4 @@ In Codex, open this repository and say “I want to generate an atlas inspired b
 - The shared map canvas is 7040 × 4312 world units with its origin at the center. Keep distinctive landmarks and nearby placement space toward the interior. Bake scenery motion into a seamless animated WebP. The first frame serves as the still map for reduced motion. The optional `terrain` field in `atlas.json` selects a different WebP filename in the atlas folder.
 - For a diorama, `terrain` is the board and `dioramaBackdrop` is the workbench. Use optional `dioramaArt.light` and `dioramaArt.dark` objects to override either layer with a `board` or `workbench` WebP path. Each omitted layer falls back to the base file. Appearance follows Light, Dark, or the system setting in System mode.
 - In each `dioramaArt` appearance, `boardMotion` and `workbenchMotion` can point to looping animated WebP overlays. Give each overlay the same canvas aspect ratio and framing as its still layer. The same file can be listed under both appearances. Reduced motion shows the still board and workbench alone. See `assets/atlas/hairpin-hills/atlas.json`.
-- For a UI theme, register its ID, display name, and light or dark color scheme in `lib/theme.ts`. Define its color tokens in `components/Cockpit/cockpit.css` under `.village[data-theme="your-id"]`. The picker and system color scheme handling use the registry.
+- For a UI theme, register its ID, display name, and light or dark color scheme in `lib/theme.ts`. Define its color tokens in `components/Notebook/notebook.css` under `.notebook[data-theme="your-id"]`. The picker and system color scheme handling use the registry.

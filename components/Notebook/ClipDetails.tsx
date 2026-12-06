@@ -5,7 +5,7 @@ import { isSensitiveText } from "./media"
 import { actionLabel, MediaView, type Item } from "./items"
 import { submitOnShortcut } from "./keyboard"
 
-export function Inspector({ item, onUpdate, onAction, onLocate, onDownload, onDiscard, onClose }: {
+export function ClipDetails({ item, onUpdate, onAction, onLocate, onDownload, onDiscard, onClose }: {
   item: Extract<Item, { type: "clips" }>
   onUpdate: (changes: Partial<Clip>) => Promise<boolean>
   onAction: () => void

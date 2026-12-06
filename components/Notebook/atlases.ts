@@ -54,8 +54,8 @@ declare const __BRRRT_ATLASES__: AtlasConfig[]
 
 function loadAtlas(config: AtlasConfig): Atlas {
   const { id, title, surround, ui, highlights, spriteTitles, tasks } = config
-  const directory = `../assets/atlas/${id}`
-  const spriteDirectory = `../assets/atlas/${config.spriteAtlas ?? id}`
+  const directory = `/assets/atlas/${id}`
+  const spriteDirectory = `/assets/atlas/${config.spriteAtlas ?? id}`
   const variants = (role: SpriteRole) => {
     const [standard, alternate, compact] = spriteTitles?.[role] ?? ["Variant 1", "Variant 2", "Variant 3"]
     return {

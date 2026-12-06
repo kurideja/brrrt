@@ -1,6 +1,6 @@
 import { createRoot } from 'react-dom/client';
 
-import { Cockpit } from '@/components/Cockpit/Cockpit';
-import '@/components/Cockpit/cockpit.css';
+import { Notebook } from '@/components/Notebook/Notebook';
+import '@/components/Notebook/notebook.css';
 
-createRoot(document.getElementById('root')!).render(<Cockpit />);
+createRoot(document.getElementById('root')!).render(<Notebook />);
