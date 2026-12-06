@@ -1,10 +1,11 @@
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type MutableRefObject, type PointerEvent, type ReactNode } from "react"
-import { Clipboard, Compass, Copy, ExternalLink, FileText, ListTodo, LocateFixed, Minus, MoreHorizontal, Plus, RadioTower, ScanLine, Trash2, Waves } from "lucide-react"
+import { Clipboard, Compass, Copy, ExternalLink, FileText, ListTodo, LocateFixed, Minus, MoreHorizontal, Move, Plus, RadioTower, ScanLine, Trash2, Waves } from "lucide-react"
 import type { Placement, Zone } from "@/db/notebook"
 import { actionLabel, ItemIcon, itemKey, itemTitle, MediaView, type Item } from "./items"
 import { NodeStylePicker, Piece, type NodeAppearanceChange } from "./Pieces"
 import type { Atlas } from "./atlases"
-import { canPlace, constrainPlacement, constrainPoint, mapHeight, mapWidth, opaqueTerrain, Terrain, type Camera, type Point } from "./Terrain"
+import { beaconSize, beaconSizes } from "./beacons"
+import { canPlace, constrainPlacement, constrainPoint, dioramaSize, mapWidth, mapHeight, opaqueTerrain, postcardHeight, Terrain, type Camera, type Point } from "./Terrain"
 
 export const pieceTransfer = "application/x-brrrt-piece"
 export const nodeTransfer = "application/x-brrrt-new-node"
@@ -15,20 +16,20 @@ const nodeTools = [
 ] as const
 export type NodeKind = typeof nodeTools[number]["kind"]
 
-export const beaconReach = { x: 360, y: 245 }
-
 const oldSectors = [[174,193],[397,140],[627,204],[252,358],[480,305],[704,373]]
 function legacyPoint(sector: number): Point {
   const [x, y] = oldSectors[sector % oldSectors.length]
   return constrainPoint({ x: x - 445, y: y - 245 + Math.floor(sector / oldSectors.length) * 444 })
 }
 
-export function mapPositions(items: Item[], placements: Placement[], zones: Zone[]) {
+export function mapPositions(items: Item[], placements: Placement[], zones: Zone[], diorama = false) {
+  const spacing = diorama ? 5 : 1
   const positions = new Map<string, Point>()
   const zoneIndex = new Map(zones.map((zone) => [zone.id, zone]))
   for (const placement of placements) {
     if (placement.x !== undefined && placement.y !== undefined) {
-      positions.set(placement.id, constrainPoint({ x: placement.x, y: placement.y }))
+      const point = { x: placement.x, y: placement.y }
+      positions.set(placement.id, diorama ? constrainPlacement(point, true) : constrainPoint(point))
       continue
     }
     const zone = placement.zoneId && zoneIndex.get(placement.zoneId)
@@ -49,38 +50,40 @@ export function mapPositions(items: Item[], placements: Placement[], zones: Zone
     if (positions.has(key)) continue
     let point: Point
     do {
-      point = constrainPlacement(slots[slot] ?? (() => {
+      const position = slots[slot] ?? (() => {
         const index = slot - slots.length
         const ring = 1 + Math.floor(index / 16)
         const angle = (index % 16) * Math.PI / 8
         return { x: Math.round(Math.cos(angle) * (225 + ring * 95)), y: Math.round(Math.sin(angle) * (149 + ring * 75)) }
-      })())
+      })()
+      point = constrainPlacement({ x: position.x * spacing, y: position.y * spacing }, diorama)
       slot++
-    } while (slot < 300 && [...positions.values()].some((other) => Math.hypot(point.x - other.x, point.y - other.y) < 56))
+    } while (slot < 300 && [...positions.values()].some((other) => Math.hypot(point.x - other.x, point.y - other.y) < 56 * spacing))
     positions.set(key, point)
   }
   return positions
 }
 
-const taskSpacing = 112
 export const taskTrackId = "task-track"
 
-function taskRowSpacing(count: number, tasksPerRow: number) {
-  return Math.min(108, 375 / Math.max(1, Math.ceil(count / tasksPerRow) - 1))
+function taskRowSpacing(count: number, { columns, spacing }: Atlas["tasks"]) {
+  return Math.min(108, 375 / Math.max(1, Math.ceil(count / columns) - 1)) * spacing / 128
 }
 
-function constrainTaskOrigin(point: Point, count: number, tasksPerRow: number, limit = constrainPlacement): Point {
-  const width = Math.max(0, Math.min(count, tasksPerRow) - 1) * taskSpacing
-  const height = Math.max(0, Math.ceil(count / tasksPerRow) - 1) * taskRowSpacing(count, tasksPerRow)
-  const first = limit(point)
-  const last = limit({ x: first.x + width, y: first.y + height })
-  return { x: last.x - width, y: last.y - height }
+function constrainTaskOrigin(point: Point, count: number, area: Atlas["tasks"], diorama = false, saved = false): Point {
+  const width = Math.max(0, Math.min(count, area.columns) - 1) * area.spacing
+  const height = Math.max(0, Math.ceil(count / area.columns) - 1) * taskRowSpacing(count, area)
+  const limit = saved && !diorama ? constrainPoint : (position: Point) => constrainPlacement(position, diorama)
+  const y = limit({ x: point.x, y: limit(point).y + height }).y - height
+  const first = limit({ x: point.x, y })
+  const last = limit({ x: first.x + width, y })
+  return { x: last.x - width, y }
 }
 
-export function taskSequence(tasks: Item[], area: Atlas["tasks"], saved?: Point) {
+export function taskSequence(tasks: Item[], area: Atlas["tasks"], saved?: Point, diorama = false) {
   const tasksPerRow = area.columns
-  const origin = constrainTaskOrigin(saved ?? area.origin, tasks.length, tasksPerRow, saved ? constrainPoint : constrainPlacement)
-  const rowSpacing = taskRowSpacing(tasks.length, tasksPerRow)
+  const origin = constrainTaskOrigin(saved ?? area.origin, tasks.length, area, diorama, Boolean(saved))
+  const rowSpacing = taskRowSpacing(tasks.length, area)
   const positions = new Map<string, Point>()
   const links: { left: number; top: number; width: number; height: number }[] = []
   let previous: Point | undefined
@@ -88,7 +91,7 @@ export function taskSequence(tasks: Item[], area: Atlas["tasks"], saved?: Point)
     const row = Math.floor(index / tasksPerRow)
     const offset = index % tasksPerRow
     const column = row % 2 ? tasksPerRow - offset - 1 : offset
-    const point = { x: origin.x + column * taskSpacing, y: origin.y + row * rowSpacing }
+    const point = { x: origin.x + column * area.spacing, y: origin.y + row * rowSpacing }
     positions.set(itemKey(item), point)
     if (previous) links.push({
       left: Math.min(previous.x, point.x), top: Math.min(previous.y, point.y),
@@ -100,20 +103,18 @@ export function taskSequence(tasks: Item[], area: Atlas["tasks"], saved?: Point)
 }
 
 const cameraKey = "brrrt-map-view"
-const maxZoom = 2.5
 const viewportPadding = 32
+type ViewSize = { width: number; height: number }
 
-function minimumZoom({ width, height }: { width: number; height: number }) {
-  // Keep the opaque terrain framed comfortably while allowing a wider overview
-  // where nodes read as map markers without enlarging the terrain asset.
-  return Math.min(maxZoom, Math.max(width / opaqueTerrain.width, height / opaqueTerrain.height) * .5)
+function minimumZoom({ width, height }: ViewSize, terrain: ViewSize, zoomLimit: number) {
+  return Math.min(zoomLimit, .9 * Math.min(width / terrain.width, height / terrain.height))
 }
 
-function initialCamera(size: { width: number; height: number }): Camera {
-  const overviewZoom = minimumZoom(size)
+function initialCamera(size: ViewSize, terrain: ViewSize, zoomLimit: number, storageKey: string): Camera {
+  const overviewZoom = minimumZoom(size, terrain, zoomLimit)
   try {
-    const saved = JSON.parse(localStorage.getItem(cameraKey) ?? "null")
-    if (saved && Number.isFinite(saved.x) && Number.isFinite(saved.y) && saved.zoom > 0 && saved.zoom <= maxZoom) {
+    const saved = JSON.parse(localStorage.getItem(storageKey) ?? "null")
+    if (saved && Number.isFinite(saved.x) && Number.isFinite(saved.y) && saved.zoom > 0 && saved.zoom <= zoomLimit) {
       // Existing overview presets used a smaller terrain canvas.
       const previousOverview = Math.max(1, size.width / (2720 * .65), size.height / (1664 * .69))
       const overview = saved.overview ?? saved.zoom <= previousOverview + .001
@@ -123,39 +124,24 @@ function initialCamera(size: { width: number; height: number }): Camera {
   return { x: 0, y: 0, zoom: overviewZoom }
 }
 
-function spaceCaptions(layer: HTMLElement) {
-  if (layer.classList.contains("map-overview")) return
-  const captions = Array.from(layer.querySelectorAll<HTMLElement>(".piece-caption")).map((node) => {
-    const rect = node.getBoundingClientRect()
-    const offset = Number.parseFloat(node.style.getPropertyValue("--caption-offset")) || 0
-    return {
-      node, left: rect.left, right: rect.right, top: rect.top - offset, height: rect.height,
-      beacon: !!node.closest(".beacon-piece"), selected: !!node.closest(".selected"),
-    }
-  })
-  captions.sort((a, b) => Number(b.beacon) - Number(a.beacon) || Number(b.selected) - Number(a.selected) || a.top - b.top)
-  const occupied: { left: number; right: number; top: number; bottom: number }[] = []
-  for (const caption of captions) {
-    const { left, right, height } = caption
-    let top = caption.top
-    if (!caption.beacon) {
-      for (let attempt = 0; attempt < 4; attempt++) {
-        const collision = occupied.find((rect) =>
-          left < rect.right + 3 && right + 3 > rect.left && top < rect.bottom + 3 && top + height + 3 > rect.top
-        )
-        if (!collision) break
-        top = collision.bottom + 4
-      }
-      caption.node.style.setProperty("--caption-offset", `${top - caption.top}px`)
-    }
-    occupied.push({ left, right, top, bottom: top + height })
-  }
-}
-
 type DragPiece = { id: string; point: Point; node: HTMLDivElement }
 type Gesture = { id: number; key?: string; start: Point; origin: Point; moved: boolean; pieces: DragPiece[]; box: boolean }
 
-function groupOffset(pieces: DragPiece[], x: number, y: number) {
+function groupOffset(pieces: { point: Point }[], x: number, y: number, diorama = false) {
+  if (diorama) {
+    const fits = (fraction: number) => pieces.every(({ point }) => canPlace({
+      x: point.x + x * fraction, y: point.y + y * fraction,
+    }, true))
+    if (fits(1)) return { x, y }
+    let low = 0
+    let high = 1
+    for (let step = 0; step < 20; step++) {
+      const mid = (low + high) / 2
+      if (fits(mid)) low = mid
+      else high = mid
+    }
+    return { x: x * low, y: y * low }
+  }
   for (const { point } of pieces) {
     const limited = constrainPlacement({ x: point.x + x, y: point.y + y })
     x = x >= 0 ? Math.max(0, Math.min(x, limited.x - point.x)) : Math.min(0, Math.max(x, limited.x - point.x))
@@ -164,7 +150,7 @@ function groupOffset(pieces: DragPiece[], x: number, y: number) {
   return { x, y }
 }
 
-export function AtlasMap({ atlas, dark, items, positions, zones, selected, locate, placing, onUse, onSelectClip, onCopyClip, onConfigure, beaconEditor, onBeaconText, onSaveBeacon, onChooseTool, onCreate, onAddTask, onMove, onMoveGroup, onDiscardSelection, onNodeStyle, onDismiss, viewCenter, onAddAt, ready, taskOrder, taskLinks, taskOrigin, onMoveTaskTrack, beaconMembers, contextFor, subtitleFor, themeControl }: {
+export function AtlasMap({ atlas, dark, items, positions, zones, selected, locate, previewTask, onTaskPreview, placing, onSelect, onActivate, onClipAction, onConfigure, beaconEditor, onBeaconText, onSaveBeacon, onChooseTool, onCreate, onAddTask, onMove, onMoveGroup, onDiscardSelection, onNodeStyle, onDismiss, viewCenter, onZoomFocus, onAddAt, ready, taskOrder, taskLinks, taskOrigin, onMoveTaskTrack, beaconMembers, contextFor, subtitleFor, themeControl }: {
   atlas: Atlas
   dark: boolean
   themeControl: ReactNode
@@ -177,11 +163,13 @@ export function AtlasMap({ atlas, dark, items, positions, zones, selected, locat
   onMoveTaskTrack: (point: Point) => void
   zones: Zone[]
   selected?: string
+  previewTask?: string
+  onTaskPreview: (id?: string) => void
   locate?: { key: string; token: number }
   placing?: NodeKind
-  onUse: (item: Item) => void
-  onSelectClip: (item: Item) => void
-  onCopyClip: (clip: Extract<Item, { type: "clips" }>["value"]) => void
+  onSelect: (item: Item) => void
+  onActivate: (item: Item) => void
+  onClipAction: (item: Item) => void
   beaconEditor?: { id: string; text: string }
   onBeaconText: (text: string) => void
   onSaveBeacon: () => void
@@ -195,25 +183,30 @@ export function AtlasMap({ atlas, dark, items, positions, zones, selected, locat
   onMoveGroup: (points: (Point & { id: string })[]) => void
   onDismiss: () => void
   viewCenter: MutableRefObject<Point>
+  onZoomFocus: (point?: Point) => void
   onAddAt: (point: Point, screen: Point) => void
   beaconMembers: Map<string, Set<string>>
   contextFor: (item: Item) => string
   subtitleFor: (item: Item) => string | undefined
 }) {
   const selectedMembers = selected ? beaconMembers.get(selected) : undefined
-  const selectedAnchor = selectedMembers && selected ? positions.get(selected) : undefined
-  const coverage = useRef<HTMLSpanElement>(null)
+  const nearbyItems = new Set([...beaconMembers.values()].flatMap((members) => [...members]))
+  const coverage = useRef(new Map<string, HTMLSpanElement>())
   const surface = useRef<HTMLDivElement>(null)
   const marquee = useRef<HTMLDivElement>(null)
   const nodes = useRef(new Map<string, HTMLDivElement>())
   const [selecting, setSelecting] = useState(false)
   const [picked, setPicked] = useState(() => new Set<string>())
+  const [moveCursor, setMoveCursor] = useState<Point>()
+  const moveButton = useRef<HTMLButtonElement>(null)
   const [discarding, setDiscarding] = useState(false)
   const selectedItems = placing ? [] : items.filter((item) =>
     selecting ? picked.has(itemKey(item)) : itemKey(item) === selected
   )
   const hasSelection = selectedItems.length > 0
-  const anchorHighlight = selectedAnchor && items.find((item) => itemKey(item) === selected)?.value.highlight
+  useEffect(() => {
+    if (!hasSelection) setMoveCursor(undefined)
+  }, [hasSelection])
 
   async function discardSelection() {
     if (!hasSelection || discarding) return
@@ -235,7 +228,7 @@ export function AtlasMap({ atlas, dark, items, positions, zones, selected, locat
 
   useEffect(() => {
     const shortcut = (event: KeyboardEvent) => {
-      if (event.defaultPrevented || event.isComposing || event.repeat || event.metaKey || event.ctrlKey || event.altKey || gesture.current) return
+      if (event.defaultPrevented || event.isComposing || event.repeat || event.metaKey || event.ctrlKey || event.altKey || gesture.current || moveCursor) return
       if (event.key === "Escape" && selecting) { setSelectMode(false); return }
       if (!placing && event.key.toLowerCase() === "v" && !(event.target instanceof Element && event.target.closest("input, textarea, select, [contenteditable=true]"))) {
         event.preventDefault()
@@ -244,33 +237,47 @@ export function AtlasMap({ atlas, dark, items, positions, zones, selected, locat
     }
     window.addEventListener("keydown", shortcut)
     return () => window.removeEventListener("keydown", shortcut)
-  }, [selecting, placing])
+  }, [selecting, placing, moveCursor])
 
   useEffect(() => {
-    if (placing && selecting) setSelectMode(false)
+    if (placing) {
+      setMoveCursor(undefined)
+      if (selecting) setSelectMode(false)
+    }
   }, [placing, selecting])
   const layer = useRef<HTMLDivElement>(null)
+  const backdrop = useRef<HTMLImageElement>(null)
   const size = useRef({ width: innerWidth, height: innerHeight })
   const camera = useRef<Camera>()
   const gesture = useRef<Gesture>()
   const frame = useRef<number>()
   const persistTimer = useRef<number>()
-  const captionTimer = useRef<number>()
   const suppressClick = useRef(false)
+  const [showTerrainDetail, setShowTerrainDetail] = useState(false)
+  const terrain = atlas.diorama ? dioramaSize : { width: mapWidth, height: atlas.postcardFrame ? postcardHeight : mapHeight }
+  const panBounds = atlas.diorama || atlas.postcardFrame ? terrain : opaqueTerrain
+  const zoomLimit = atlas.diorama ? .9 : 6
+  const storageKey = atlas.diorama ? `${cameraKey}-${atlas.id}` : cameraKey
+
+  function overviewZoom() {
+    return minimumZoom(size.current, terrain, zoomLimit)
+  }
 
   function saveView() {
     window.clearTimeout(persistTimer.current)
     persistTimer.current = undefined
     const { zoom } = camera.current!
-    const overview = zoom <= minimumZoom(size.current) + .001
-    try { localStorage.setItem(cameraKey, JSON.stringify({ ...viewCenter.current, zoom, overview })) }
+    const overview = zoom <= overviewZoom() + .001
+    try { localStorage.setItem(storageKey, JSON.stringify({ ...viewCenter.current, zoom, overview })) }
     catch { /* The map still works when local storage is unavailable. */ }
   }
 
   function updateCamera(next: Camera) {
     const { width, height } = size.current
-    const maxX = mapWidth * next.zoom / 2 + width / 2
-    const maxY = mapHeight * next.zoom / 2 + height / 2
+    const zoomedDiorama = atlas.diorama && next.zoom > overviewZoom()
+    // The room fills space around the board, so a zoomed camera can center on its edges.
+    const maxX = Math.max(0, (panBounds.width * next.zoom - (zoomedDiorama ? 0 : width)) / 2)
+    const maxY = Math.max(0, (panBounds.height * next.zoom - (zoomedDiorama ? 0 : height)) / 2)
     const x = Math.max(width / 2 - maxX, Math.min(width / 2 + maxX, next.x))
     const y = Math.max(height / 2 - maxY, Math.min(height / 2 + maxY, next.y))
     camera.current = { ...next, x, y }
@@ -278,19 +285,27 @@ export function AtlasMap({ atlas, dark, items, positions, zones, selected, locat
     if (frame.current === undefined) frame.current = requestAnimationFrame(() => {
       frame.current = undefined
       const { x, y, zoom } = camera.current!
+      if (backdrop.current) {
+        const progress = Math.max(0, 1 - overviewZoom() / zoom)
+        const drift = (offset: number, span: number) => Math.max(-span * .045, Math.min(span * .045, offset * .075))
+        backdrop.current.style.setProperty("--room-x", `${drift(x - width / 2, width)}px`)
+        backdrop.current.style.setProperty("--room-y", `${drift(y - height / 2, height)}px`)
+        backdrop.current.style.setProperty("--room-scale", String(1.1 + progress * .26))
+      }
+      setShowTerrainDetail(zoom * devicePixelRatio * terrain.height > 1152)
       if (layer.current) {
-        // Layout zoom lets Chrome rasterize fine lines and type at the current scale.
-        layer.current.style.zoom = String(zoom)
-        layer.current.style.transform = `translate(${x / zoom}px, ${y / zoom}px)`
-        layer.current.classList.toggle("map-overview", zoom < .9)
-        const scale = String(1 / zoom)
-        if (layer.current.style.getPropertyValue("--node-scale") !== scale) {
-          layer.current.style.setProperty("--node-scale", scale)
-          window.clearTimeout(captionTimer.current)
-          captionTimer.current = window.setTimeout(() => {
-            if (layer.current) spaceCaptions(layer.current)
-          }, 120)
+        if (atlas.diorama) {
+          // Keep the board and sprites on one camera transform so zoom never reflows their layout.
+          layer.current.style.removeProperty("zoom")
+          layer.current.style.transform = `translate3d(${x}px, ${y}px, 0) scale(${zoom})`
+          layer.current.style.setProperty("--label-scale", String(1 / (5.5 * zoom)))
+        } else {
+          // Layout zoom keeps fine terrain lines sharp in the existing atlases.
+          layer.current.style.setProperty("zoom", String(zoom))
+          layer.current.style.transform = `translate(${x / zoom}px, ${y / zoom}px)`
         }
+        layer.current.classList.toggle("map-overview", zoom < (atlas.diorama ? .32 : .9))
+        layer.current.style.setProperty("--node-scale", String(atlas.diorama ? 5.5 : 1 / zoom))
       }
     })
     window.clearTimeout(persistTimer.current)
@@ -299,7 +314,7 @@ export function AtlasMap({ atlas, dark, items, positions, zones, selected, locat
 
   function center(point: Point = { x: 0, y: 0 }, requestedZoom = 1, target?: Point) {
     const { width, height } = size.current
-    const zoom = Math.max(requestedZoom, minimumZoom(size.current))
+    const zoom = Math.max(requestedZoom, overviewZoom())
     updateCamera({ x: (target?.x ?? width / 2) - point.x * zoom, y: (target?.y ?? height / 2) - point.y * zoom, zoom })
   }
 
@@ -308,9 +323,9 @@ export function AtlasMap({ atlas, dark, items, positions, zones, selected, locat
     const middle = height / 2
     const drawers = [...(surface.current?.closest(".village")?.querySelectorAll(".drawer") ?? [])]
       .map((drawer) => drawer.getBoundingClientRect())
-      .filter(({ top, bottom }) => top < middle && bottom > middle)
+      .filter(({ width, top, bottom }) => width > 0 && top < middle && bottom > middle)
       .sort((a, b) => a.left - b.left)
-    if (!drawers.some(({ left, right }) => left <= width / 2 && right >= width / 2)) return { x: width / 2, y: middle }
+    if (!drawers.length) return { x: width / 2, y: middle }
     let end = 0
     let widest = { left: 0, width: 0 }
     for (const drawer of drawers) {
@@ -320,21 +335,22 @@ export function AtlasMap({ atlas, dark, items, positions, zones, selected, locat
     if (width - end > widest.width) widest = { left: end, width: width - end }
     if (widest.width >= 110) return { x: widest.left + widest.width / 2, y: middle }
     const bottom = Math.max(...drawers.map((drawer) => drawer.bottom))
-    return { x: width / 2, y: bottom + Math.min(37, (height - bottom) / 2) }
+    const paletteTop = surface.current?.parentElement?.querySelector(".node-palette")?.getBoundingClientRect().top ?? height
+    return { x: width / 2, y: bottom + Math.max(0, (paletteTop - bottom) / 2) }
   }
 
   useLayoutEffect(() => {
     const node = surface.current
     if (!node) return
     size.current = { width: node.clientWidth, height: node.clientHeight }
-    const initial = initialCamera(size.current)
+    const initial = initialCamera(size.current, terrain, zoomLimit, storageKey)
     center(initial, initial.zoom)
     const resize = new ResizeObserver(() => {
       const currentCenter = viewCenter.current
       const { zoom } = camera.current!
-      const overview = zoom <= minimumZoom(size.current) + .001
+      const overview = zoom <= overviewZoom() + .001
       size.current = { width: node.clientWidth, height: node.clientHeight }
-      center(currentCenter, overview ? minimumZoom(size.current) : zoom)
+      center(currentCenter, overview ? overviewZoom() : zoom)
     })
     resize.observe(node)
     const flush = () => { if (persistTimer.current !== undefined) saveView() }
@@ -342,15 +358,11 @@ export function AtlasMap({ atlas, dark, items, positions, zones, selected, locat
     return () => {
       resize.disconnect()
       window.removeEventListener("pagehide", flush)
-      window.clearTimeout(persistTimer.current)
-      window.clearTimeout(captionTimer.current)
+      flush()
       window.cancelAnimationFrame(frame.current ?? 0)
+      frame.current = undefined
     }
-  }, [])
-
-  useLayoutEffect(() => {
-    if (layer.current && camera.current) spaceCaptions(layer.current)
-  }, [items, positions, selected, selecting, placing, beaconEditor?.id])
+  }, [terrain.width, terrain.height, zoomLimit, storageKey])
 
   useEffect(() => {
     if (!locate) return
@@ -361,8 +373,14 @@ export function AtlasMap({ atlas, dark, items, positions, zones, selected, locat
 
   function zoomAt(point: Point, amount: number) {
     const previous = camera.current!
-    const zoom = Math.max(minimumZoom(size.current), Math.min(maxZoom, previous.zoom * amount))
+    const overview = overviewZoom()
+    const zoom = Math.max(overview, Math.min(zoomLimit, previous.zoom * amount))
     if (zoom === previous.zoom) return
+    if (zoom > previous.zoom) {
+      onZoomFocus({ x: (point.x - previous.x) / previous.zoom, y: (point.y - previous.y) / previous.zoom })
+    } else if (zoom === overview) {
+      onZoomFocus()
+    }
     const factor = zoom / previous.zoom
     updateCamera({ x: point.x - (point.x - previous.x) * factor, y: point.y - (point.y - previous.y) * factor, zoom })
     saveView()
@@ -381,19 +399,19 @@ export function AtlasMap({ atlas, dark, items, positions, zones, selected, locat
 
   function insideViewport({ x, y }: Point) {
     const { width, height } = size.current
-    return x >= viewportPadding && x <= width - viewportPadding
-      && y >= viewportPadding && y <= height - viewportPadding
+    const padding = atlas.diorama ? 0 : viewportPadding
+    return x >= padding && x <= width - padding && y >= padding && y <= height - padding
   }
 
   function visiblePlacement(point: Point) {
     const { x, y, zoom } = camera.current!
-    return canPlace(point) && insideViewport({ x: x + point.x * zoom, y: y + point.y * zoom })
+    return canPlace(point, atlas.diorama) && insideViewport({ x: x + point.x * zoom, y: y + point.y * zoom })
   }
 
   function pointerPlacement(x: number, y: number) {
     if (!insideViewport(screen(x, y))) return undefined
     const point = world(x, y)
-    return canPlace(point) ? point : undefined
+    return canPlace(point, atlas.diorama) ? point : undefined
   }
 
   useEffect(() => {
@@ -405,9 +423,42 @@ export function AtlasMap({ atlas, dark, items, positions, zones, selected, locat
     }
     node.addEventListener("wheel", wheel, { passive: false })
     return () => node.removeEventListener("wheel", wheel)
-  }, [])
+  }, [storageKey, terrain.width, terrain.height, zoomLimit, onZoomFocus])
+
+  function startMove() {
+    const item = selectedItems[0]
+    const point = item && positions.get(itemKey(item))
+    if (!point) return
+    setMoveCursor(point)
+    center(point, camera.current?.zoom, locateTarget())
+    surface.current?.focus({ preventScroll: true })
+  }
+
+  function finishMove(destination?: Point) {
+    setMoveCursor(undefined)
+    if (destination) {
+      const pieces = selectedItems.flatMap((item) => {
+        const id = itemKey(item)
+        const point = positions.get(id)
+        return point ? [{ id, point }] : []
+      })
+      const anchor = pieces[0]?.point
+      if (anchor) {
+        const x = destination.x - anchor.x
+        const y = destination.y - anchor.y
+        if (taskOrder.has(pieces[0].id)) {
+          onMoveTaskTrack(constrainTaskOrigin({ x: taskOrigin.x + x, y: taskOrigin.y + y }, taskOrder.size, atlas.tasks, atlas.diorama))
+        } else {
+          const offset = groupOffset(pieces, x, y, atlas.diorama)
+          onMoveGroup(pieces.map(({ id, point }) => ({ id, x: point.x + offset.x, y: point.y + offset.y })))
+        }
+      }
+    }
+    moveButton.current?.focus({ preventScroll: true })
+  }
 
   function begin(event: PointerEvent, key?: string) {
+    if (moveCursor && event.button !== 1) return
     const pan = event.button === 1
     if ((!pan && event.button !== 0) || !event.isPrimary) return
     if (pan) event.preventDefault()
@@ -433,7 +484,7 @@ export function AtlasMap({ atlas, dark, items, positions, zones, selected, locat
     return constrainTaskOrigin({
       x: drag.origin.x + (x - drag.start.x) / zoom,
       y: drag.origin.y + (y - drag.start.y) / zoom,
-    }, taskOrder.size, atlas.tasks.columns)
+    }, taskOrder.size, atlas.tasks, atlas.diorama)
   }
 
   function move(event: PointerEvent) {
@@ -453,15 +504,16 @@ export function AtlasMap({ atlas, dark, items, positions, zones, selected, locat
       layer.current?.style.setProperty("--task-drag-y", `${point.y - taskOrigin.y}px`)
     } else if (drag.key) {
       const zoom = camera.current!.zoom
-      const offset = groupOffset(drag.pieces, dx / zoom, dy / zoom)
+      const offset = groupOffset(drag.pieces, dx / zoom, dy / zoom, atlas.diorama)
       for (const { node } of drag.pieces) {
         node.classList.add("dragging")
         node.style.setProperty("--drag-x", `${offset.x}px`)
         node.style.setProperty("--drag-y", `${offset.y}px`)
       }
-      if (coverage.current && drag.pieces.some(({ id }) => id === selected)) {
-        coverage.current.style.setProperty("--drag-x", `${offset.x}px`)
-        coverage.current.style.setProperty("--drag-y", `${offset.y}px`)
+      for (const { id } of drag.pieces) {
+        const field = coverage.current.get(id)
+        field?.style.setProperty("--drag-x", `${offset.x}px`)
+        field?.style.setProperty("--drag-y", `${offset.y}px`)
       }
     } else if (drag.box && marquee.current) {
       const edge = boxEdges(screen(drag.start.x, drag.start.y), screen(event.clientX, event.clientY))
@@ -485,8 +537,11 @@ export function AtlasMap({ atlas, dark, items, positions, zones, selected, locat
       node.style.removeProperty("--drag-x")
       node.style.removeProperty("--drag-y")
     }
-    coverage.current?.style.removeProperty("--drag-x")
-    coverage.current?.style.removeProperty("--drag-y")
+    for (const { id } of drag.pieces) {
+      const field = coverage.current.get(id)
+      field?.style.removeProperty("--drag-x")
+      field?.style.removeProperty("--drag-y")
+    }
     if (!drag.moved) return
     if (drag.key === taskTrackId) {
       layer.current?.style.removeProperty("--task-drag-x")
@@ -496,7 +551,7 @@ export function AtlasMap({ atlas, dark, items, positions, zones, selected, locat
     }
     if (drag.key && commit && insideViewport(screen(event.clientX, event.clientY))) {
       const zoom = camera.current!.zoom
-      const offset = groupOffset(drag.pieces, (event.clientX - drag.start.x) / zoom, (event.clientY - drag.start.y) / zoom)
+      const offset = groupOffset(drag.pieces, (event.clientX - drag.start.x) / zoom, (event.clientY - drag.start.y) / zoom, atlas.diorama)
       onMoveGroup(drag.pieces.map(({ id, point }) => ({ id, x: point.x + offset.x, y: point.y + offset.y })))
       if (selecting) setSelectMode(false)
     } else if (drag.box && commit) {
@@ -509,7 +564,7 @@ export function AtlasMap({ atlas, dark, items, positions, zones, selected, locat
     } else if (!drag.key && !drag.box) saveView()
   }
 
-  function usePiece(item: Item, immediate: boolean, extend: boolean) {
+  function selectPiece(item: Item, immediate: boolean, extend: boolean) {
     if (suppressClick.current && !immediate) return
     const key = itemKey(item)
     if (placing) {
@@ -532,20 +587,11 @@ export function AtlasMap({ atlas, dark, items, positions, zones, selected, locat
       })
       return
     }
-    if (item.type === "clips") {
-      if (item.value.kind === "audio" && immediate) onConfigure(item)
-      else {
-        if (!immediate && document.activeElement === surface.current) {
-          nodes.current.get(key)?.querySelector<HTMLButtonElement>(".piece-primary")?.focus({ preventScroll: true })
-        }
-        onSelectClip(item)
-        if (item.value.kind !== "audio") onCopyClip(item.value)
-      }
-    } else onUse(item)
+    onSelect(item)
   }
 
-  return <section className="map-shell" aria-label="Notebook map" data-atlas={atlas.id}>
-    <div ref={surface} className={`map-surface ${placing ? "placing" : ""} ${selecting ? "selecting" : ""}`} style={{ backgroundColor: atlas.surround[dark ? "dark" : "light"] }} tabIndex={0} aria-label="Map. Drag or use arrow keys to pan. Use plus or minus to zoom."
+  return <section className="map-shell" aria-label="Notebook map" data-atlas={atlas.id} data-diorama={atlas.diorama || undefined}>
+    <div ref={surface} className={`map-surface ${placing || moveCursor ? "placing" : ""} ${selecting ? "selecting" : ""}`} style={{ backgroundColor: atlas.surround[dark ? "dark" : "light"] }} tabIndex={0} aria-label="Map. Drag or use arrow keys to pan. Use plus or minus to zoom."
       onPointerDownCapture={(event) => {
         if (event.button !== 1) return
         begin(event)
@@ -556,6 +602,12 @@ export function AtlasMap({ atlas, dark, items, positions, zones, selected, locat
         move(event)
       }} onPointerUp={(event) => finish(event, true)}
       onPointerCancel={(event) => finish(event, false)} onPointerLeave={() => { if (!gesture.current?.moved) gesture.current = undefined }}
+      onClickCapture={(event) => {
+        if (!moveCursor || suppressClick.current) return
+        event.stopPropagation()
+        const point = pointerPlacement(event.clientX, event.clientY)
+        if (point) finishMove(point)
+      }}
       onClick={(event) => {
         if (suppressClick.current) { suppressClick.current = false; return }
         if (placing) {
@@ -567,7 +619,7 @@ export function AtlasMap({ atlas, dark, items, positions, zones, selected, locat
         onDismiss()
       }}
       onDoubleClick={(event) => {
-        if (!placing && !selecting && !suppressClick.current) {
+        if (!placing && !moveCursor && !selecting && !suppressClick.current) {
           const point = pointerPlacement(event.clientX, event.clientY)
           if (point) {
             onAddAt(point, { x: event.clientX, y: event.clientY })
@@ -603,6 +655,19 @@ export function AtlasMap({ atlas, dark, items, positions, zones, selected, locat
         if (event.target !== event.currentTarget) return
         const directions: Record<string, Point> = { ArrowLeft: { x: 75, y: 0 }, ArrowRight: { x: -75, y: 0 }, ArrowUp: { x: 0, y: 55 }, ArrowDown: { x: 0, y: -55 } }
         const offset = directions[event.key]
+        if (moveCursor) {
+          if (offset || event.key === "Escape" || event.key === "Enter") {
+            event.preventDefault()
+            event.stopPropagation()
+            if (offset) {
+              const zoom = camera.current!.zoom
+              const next = constrainPlacement({ x: moveCursor.x - offset.x / zoom / 3, y: moveCursor.y - offset.y / zoom / 3 }, atlas.diorama)
+              setMoveCursor(next)
+              if (!visiblePlacement(next)) center(next, zoom, locateTarget())
+            } else finishMove(event.key === "Enter" ? moveCursor : undefined)
+          }
+          return
+        }
         if (offset) {
           event.preventDefault()
           const current = camera.current!
@@ -613,13 +678,15 @@ export function AtlasMap({ atlas, dark, items, positions, zones, selected, locat
           event.preventDefault()
           zoomAt({ x: event.currentTarget.clientWidth / 2, y: event.currentTarget.clientHeight / 2 }, event.key === "-" ? .85 : 1.18)
         }
-        if (event.key === "Enter" && placing && canPlace(viewCenter.current)) {
+        if (event.key === "Enter" && placing && canPlace(viewCenter.current, atlas.diorama)) {
           event.preventDefault()
           onCreate(placing, viewCenter.current)
         }
       }}>
+      {atlas.dioramaBackdrop && <img ref={backdrop} className="atlas-room" src={atlas.dioramaBackdrop} alt="" draggable={false} />}
       <div className="world-pieces" ref={layer}>
-        <Terrain atlas={atlas} />
+        <Terrain atlas={atlas} showDetail={showTerrainDetail} />
+        {moveCursor && <span className="map-cursor" aria-hidden="true" style={{ left: moveCursor.x, top: moveCursor.y }} />}
         {taskLinks.map((link, index) => <span key={index} aria-hidden="true"
           className={`map-task-link ${link.height ? "vertical" : "horizontal"}`}
           style={{ left: link.left, top: link.top, width: link.width || undefined, height: link.height || undefined }}
@@ -629,15 +696,25 @@ export function AtlasMap({ atlas, dark, items, positions, zones, selected, locat
           const point = legacyPoint(zone.sector)
           return <span key={zone.id} className={`legacy-zone zone-${zone.color}`} style={{ left: point.x, top: point.y }}>{zone.title}</span>
         })}
-        {selectedAnchor && <span key={selected} ref={coverage} className="atlas-region"
-          style={{ left: selectedAnchor.x, top: selectedAnchor.y, width: beaconReach.x * 2, height: beaconReach.y * 2,
-            "--beacon-accent": anchorHighlight ? atlas.highlights[anchorHighlight] : undefined } as CSSProperties} aria-hidden="true" />}
+        {items.map((item) => {
+          const key = itemKey(item)
+          if (item.type !== "notes" || !item.value.beacon) return null
+          const point = positions.get(key)
+          if (!point) return null
+          const highlight = item.value.highlight
+          const diameter = 2 * beaconSizes[beaconSize(item.value)].radius
+          return <span key={key} className={`atlas-region ${selected === key ? "atlas-region-selected" : ""}`}
+            ref={(node) => { if (node) coverage.current.set(key, node); else coverage.current.delete(key) }}
+            style={{ left: point.x, top: point.y, width: diameter, height: diameter,
+              "--beacon-accent": highlight ? atlas.highlights[highlight] : undefined } as CSSProperties} aria-hidden="true" />
+        })}
         {items.map((item) => {
           const key = itemKey(item)
           const point = positions.get(key)
           if (!point) return null
           const taskNumber = taskOrder.get(key)
           const task = taskNumber !== undefined
+          const taskHighlighted = task && (previewTask ? previewTask === item.value.id : locate?.key === key)
           const beacon = item.type === "notes" && item.value.beacon
           const clip = item.type === "clips" ? item.value : undefined
           const image = clip?.kind === "image" && !clip.masked
@@ -648,11 +725,25 @@ export function AtlasMap({ atlas, dark, items, positions, zones, selected, locat
           const showActions = !selecting && !placing
           const highlight = item.value.highlight ? atlas.highlights[item.value.highlight] : undefined
           const editingBeacon = beacon && beaconEditor?.id === item.value.id ? beaconEditor : undefined
-          return <div key={key} className={`map-piece ${selected === key ? "selected" : ""} ${picked.has(key) ? "group-picked" : ""} ${beacon ? `beacon-piece ${editingBeacon ? "beacon-editing" : ""}` : ""} ${selectedMembers?.has(key) ? "in-coverage" : ""} ${task ? `task-piece ${item.type === "notes" && item.value.done ? "task-piece-done" : ""}` : ""}`}
+          return <div key={key} className={`map-piece ${selected === key ? "selected" : ""} ${picked.has(key) ? "group-picked" : ""} ${beacon ? `beacon-piece ${editingBeacon ? "beacon-editing" : ""}` : ""} ${nearbyItems.has(key) ? "near-beacon" : ""} ${selectedMembers?.has(key) ? "in-coverage" : ""} ${taskHighlighted ? "task-highlighted" : ""} ${task ? `task-piece ${item.type === "notes" && item.value.done ? "task-piece-done" : ""}` : ""}`}
             data-clip-node={clip ? "" : undefined}
             data-highlight={highlight ? "" : undefined}
             ref={(node) => { if (node) nodes.current.set(key, node); else nodes.current.delete(key) }}
             style={{ left: point.x, top: point.y, "--node-highlight": highlight, "--piece-depth": Math.max(1, Math.min(99999, Math.round(50000 + point.y))) } as CSSProperties}
+            onPointerEnter={task ? () => onTaskPreview(item.value.id) : undefined}
+            onPointerLeave={task ? () => onTaskPreview() : undefined}
+            onFocus={(event) => {
+              if (task) onTaskPreview(item.value.id)
+              if (!(event.target instanceof HTMLElement) || !event.target.matches(":focus-visible")) return
+              const rect = event.currentTarget.getBoundingClientRect()
+              const hit = document.elementFromPoint(rect.left + rect.width / 2, rect.top + rect.height / 2)
+              if (!hit || hit.closest(".drawer, .village-toolbar, .map-navigation, .node-palette")) {
+                center(point, camera.current?.zoom, locateTarget())
+              }
+            }}
+            onBlur={task ? (event) => {
+              if (!event.currentTarget.contains(event.relatedTarget)) onTaskPreview()
+            } : undefined}
             onPointerDown={(event) => {
               if (task && placing) {
                 event.stopPropagation()
@@ -661,13 +752,12 @@ export function AtlasMap({ atlas, dark, items, positions, zones, selected, locat
             }}
             onClick={(event) => {
               event.stopPropagation()
-              if (beacon && !editingBeacon) event.currentTarget.querySelector<HTMLButtonElement>(".piece-primary")?.focus({ preventScroll: true })
               if (task && selecting) return
-              usePiece(item, event.detail === 0, event.shiftKey && !task)
+              selectPiece(item, event.detail === 0, event.shiftKey && !task)
             }}
             onDoubleClick={(event) => {
               event.stopPropagation()
-              if (clip && !selecting && !placing && !suppressClick.current) onConfigure(item)
+              if (!selecting && !placing && !moveCursor && !suppressClick.current && !event.shiftKey) onActivate(item)
             }}
             onContextMenu={(event) => { event.preventDefault(); if (!selecting && !placing) onConfigure(item) }}
             onKeyDown={(event) => {
@@ -679,7 +769,7 @@ export function AtlasMap({ atlas, dark, items, positions, zones, selected, locat
                 const offset = directions[event.key]
                 if (offset) {
                   event.preventDefault()
-                  onMoveTaskTrack(constrainTaskOrigin({ x: taskOrigin.x + offset.x, y: taskOrigin.y + offset.y }, taskOrder.size, atlas.tasks.columns))
+                  onMoveTaskTrack(constrainTaskOrigin({ x: taskOrigin.x + offset.x, y: taskOrigin.y + offset.y }, taskOrder.size, atlas.tasks, atlas.diorama))
                   return
                 }
               }
@@ -690,23 +780,35 @@ export function AtlasMap({ atlas, dark, items, positions, zones, selected, locat
             }}>
             <Piece item={item} atlas={atlas} />
             {task && <span className="task-marker-number" aria-hidden="true">{taskNumber}</span>}
-            {editingBeacon ? <form className="piece-caption beacon-inline" onPointerDown={(event) => event.stopPropagation()}
-              onClick={(event) => event.stopPropagation()} onDoubleClick={(event) => event.stopPropagation()}
-              onSubmit={(event) => { event.preventDefault(); onSaveBeacon() }}
-              onBlur={(event) => { if (!event.currentTarget.contains(event.relatedTarget)) onSaveBeacon() }}>
+            {editingBeacon ? <div className="piece-caption beacon-inline" onPointerDown={(event) => event.stopPropagation()}
+              onClick={(event) => event.stopPropagation()} onDoubleClick={(event) => event.stopPropagation()}>
               <input autoFocus aria-label="Beacon title" maxLength={70} placeholder="Name this place"
+                onFocus={(event) => {
+                  const input = event.currentTarget
+                  input.setSelectionRange(input.value.length, input.value.length)
+                }}
+                onKeyDown={(event) => {
+                  if (event.key !== "Enter" || event.nativeEvent.isComposing) return
+                  event.preventDefault()
+                  onSaveBeacon()
+                }}
+                onBlur={onSaveBeacon}
                 value={editingBeacon.text} onChange={(event) => onBeaconText(event.currentTarget.value)} />
-              <button type="submit" className="piece-details" aria-label="Save beacon title">✓</button>
-            </form> : <div className={`piece-caption ${image ? "caption-image" : ""}`}>
+            </div> : <div className={`piece-caption ${image ? "caption-image" : ""}`}>
               <button type="button" className="piece-primary"
-                aria-keyshortcuts={task && !placing && !selecting ? "ArrowLeft ArrowRight ArrowUp ArrowDown" : undefined}
-                aria-pressed={selecting ? picked.has(key) : beacon && !placing ? selected === key : undefined}
-                aria-label={`${selecting ? "Select" : placing ? "Place near" : beacon && selected === key ? "Hide coverage for" : clip ? (clip.kind === "audio" ? "Edit label for" : "Copy") : action} ${title}`}
-                title={[title, contextFor(item), beacon ? "Double-click to rename" : task ? "Drag to move the to-do chain" : "Drag to move"].filter(Boolean).join(" · ")}
+                aria-keyshortcuts={placing || selecting ? undefined : task ? "Enter ArrowLeft ArrowRight ArrowUp ArrowDown" : "Enter"}
+                aria-pressed={placing ? undefined : selecting ? picked.has(key) : selected === key}
+                aria-label={`${placing ? "Place near" : "Select"} ${title}`}
+                title={[title, contextFor(item), beacon ? "Double-click to rename" : "Double-click for primary action"].filter(Boolean).join(" · ")}
                 onDoubleClick={beacon ? (event) => {
                   event.stopPropagation()
-                  if (!selecting && !placing && !suppressClick.current) onConfigure(item)
-                } : undefined}>
+                  if (!selecting && !placing && !moveCursor && !suppressClick.current && !event.shiftKey) onConfigure(item)
+                } : undefined}
+                onKeyDown={(event) => {
+                  if (event.key !== "Enter" || placing || selecting || moveCursor) return
+                  event.preventDefault()
+                  if (!event.repeat) (beacon ? onConfigure : onActivate)(item)
+                }}>
                 {beacon ? null : image ? <span className="piece-image"><MediaView clip={clip} preview /></span> : <ItemIcon item={item} size={beacon ? 16 : 12} />}
                 <span className="piece-caption-text"><span className="piece-name">{title}</span>
                   {!beacon && context && <small>{context}</small>}
@@ -715,7 +817,7 @@ export function AtlasMap({ atlas, dark, items, positions, zones, selected, locat
               {showActions && clip && <>
                 <button type="button" className="piece-details piece-clip-action" title={action} aria-label={`${action} ${title}`}
                   onPointerDown={(event) => event.stopPropagation()} onDoubleClick={(event) => event.stopPropagation()}
-                  onClick={(event) => { event.stopPropagation(); onUse(item) }}>
+                  onClick={(event) => { event.stopPropagation(); onClipAction(item) }}>
                   <ActionIcon size={13} aria-hidden="true" />{image && "Copy"}
                 </button>
                 <button type="button" className="piece-details" title="Edit clip label" aria-label={`Details for ${title}`}
@@ -730,14 +832,17 @@ export function AtlasMap({ atlas, dark, items, positions, zones, selected, locat
       </div>
       <div className="map-marquee" ref={marquee} hidden aria-hidden="true" />
     </div>
-    {selecting && <div className="select-hint" role="status">{picked.size ? `${picked.size} selected · Drag to move` : "Click pieces or drag a selection box"}</div>}
+    {(moveCursor || placing || selecting) && <div className="select-hint" role="status">
+      {moveCursor || placing ? "Click the map or use arrows and Enter · Esc to cancel" : picked.size ? `${picked.size} selected · Move or drag` : "Click pieces or drag a selection box"}
+    </div>}
     <div className="node-palette" role="group" aria-label={hasSelection ? "Selected map nodes" : "Add map nodes"}>
       {selectedItems.length === 1 && <NodeStylePicker key={itemKey(selectedItems[0])} item={selectedItems[0]}
         atlas={atlas} disabled={discarding} onChange={onNodeStyle} />}
+      {hasSelection && <button type="button" className="move-selection" ref={moveButton} aria-pressed={!!moveCursor} onClick={() => moveCursor ? finishMove() : startMove()}><Move size={16} aria-hidden="true" />Move</button>}
       {hasSelection ? <button type="button" className="delete-selection" disabled={discarding}
         onClick={() => void discardSelection()}><Trash2 size={17} aria-hidden="true" />{selectedItems.length === 1 ? "Delete node" : `Delete ${selectedItems.length} nodes`}</button> : <>
         {nodeTools.map(({ kind, label, Icon }) => <button key={kind} type="button" disabled={!ready} draggable={ready}
-          title={`Drag to place ${label.toLowerCase()}`} aria-pressed={placing === kind}
+          title={`Drag to place a ${label.toLowerCase()}`} aria-pressed={placing === kind}
           onClick={() => {
             onChooseTool(placing === kind ? undefined : kind)
             if (placing !== kind) surface.current?.focus({ preventScroll: true })
@@ -745,17 +850,17 @@ export function AtlasMap({ atlas, dark, items, positions, zones, selected, locat
           onDragStart={(event) => {
             event.dataTransfer.setData(nodeTransfer, kind)
             event.dataTransfer.effectAllowed = "copy"
-          }}><Icon size={17} aria-hidden="true" /><span>{label}</span></button>)}
+          }}><Icon size={17} aria-hidden="true" /><span>Place {label.toLowerCase()}</span></button>)}
         <button type="button" disabled={!ready} className="task-palette-button" title="Add to the to-do lane"
-          onClick={onAddTask}><ListTodo size={17} aria-hidden="true" /><span>To-do</span></button>
+          onClick={onAddTask}><ListTodo size={17} aria-hidden="true" /><span>Add to-do</span></button>
       </>}
     </div>
     <div className="map-navigation">
-      <button className="select-mode" type="button" aria-pressed={selecting} aria-label={selecting ? "Exit Select mode" : "Select pieces"} title="Select pieces (V)" disabled={!!placing}
+      <button className="select-mode" type="button" aria-pressed={selecting} aria-label={selecting ? "Exit Select mode" : "Select pieces"} title="Select pieces (V)" disabled={!!placing || !!moveCursor}
         onClick={() => setSelectMode(!selecting)}><ScanLine size={16} /> <span>{selecting ? "Done" : "Select"}</span></button>
       <span className="compass"><Compass size={18} /> N</span>
       <button type="button" aria-label="Zoom out" onClick={() => { const node = surface.current; if (node) zoomAt({ x: node.clientWidth / 2, y: node.clientHeight / 2 }, .82) }}><Minus size={17} /></button>
-      <button type="button" aria-label="Center map" onClick={() => { center({ x: 0, y: 0 }, camera.current?.zoom); saveView() }}><LocateFixed size={17} /></button>
+      <button type="button" aria-label="Center map" onClick={() => { center({ x: 0, y: 0 }, camera.current?.zoom, locateTarget()); saveView() }}><LocateFixed size={17} /></button>
       <button type="button" aria-label="Zoom in" onClick={() => { const node = surface.current; if (node) zoomAt({ x: node.clientWidth / 2, y: node.clientHeight / 2 }, 1.22) }}><Plus size={17} /></button>
       {themeControl}
     </div>

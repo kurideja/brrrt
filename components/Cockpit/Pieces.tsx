@@ -1,6 +1,7 @@
-import { useState, type ReactNode } from "react"
-import type { NodeHighlight, NodeSprite, Note } from "@/db/notebook"
+import { useState, type CSSProperties, type ReactNode } from "react"
+import type { BeaconSize, NodeHighlight, NodeSprite, Note } from "@/db/notebook"
 import type { Atlas } from "./atlases"
+import { beaconSize, beaconSizes } from "./beacons"
 import type { Item } from "./items"
 
 export const spriteChoices = ["standard", "alternate", "compact"] as const
@@ -13,6 +14,7 @@ const buildings: Record<NodeSprite, NonNullable<Note["building"]>> = {
 
 export type NodeAppearanceChange =
   | { kind: "sprite"; value: NodeSprite }
+  | { kind: "beacon-size"; value: BeaconSize }
   | { kind: "highlight"; value?: NodeHighlight }
 
 export function noteBuilding(style: NodeSprite) {
@@ -30,7 +32,9 @@ export function Piece({ item, atlas }: { item: Item; atlas: Atlas }) {
   const role = item.type === "clips" ? "clip" : item.value.beacon ? "beacon" : item.value.task ? "task" : "note"
   const image = role === "clip" || role === "note" ? atlas.sprites[role][spriteStyle(item)].image : atlas.sprites[role]
 
-  return <span className={`piece atlas-sprite sprite-${role}`} aria-hidden="true">
+  const scale = item.type === "notes" && item.value.beacon ? beaconSizes[beaconSize(item.value)].scale : undefined
+  return <span className={`piece atlas-sprite sprite-${role}`} aria-hidden="true"
+    style={scale === undefined ? undefined : { "--beacon-scale": scale } as CSSProperties}>
     <img src={image} alt="" draggable={false} />
   </span>
 }
@@ -64,6 +68,7 @@ export function NodeStylePicker({ item, atlas, disabled, onChange }: {
   onChange: (item: Item, change: NodeAppearanceChange) => Promise<boolean>
 }) {
   const variants = item.type === "clips" ? atlas.sprites.clip : item.value.task || item.value.beacon ? undefined : atlas.sprites.note
+  const beacon = item.type === "notes" && item.value.beacon ? item.value : undefined
   const highlights: StyleOption[] = [
     { id: "default", title: "Theme default", art: <span className="node-color-swatch is-default" />, save: () => onChange(item, { kind: "highlight" }) },
     ...highlightChoices.map((id) => ({
@@ -74,6 +79,13 @@ export function NodeStylePicker({ item, atlas, disabled, onChange }: {
   ]
 
   return <>
+    {beacon && <StyleOptions label="Beacon size" disabled={disabled} selected={beaconSize(beacon)}
+      options={(["small", "medium", "large"] as const).map((id) => ({
+        id, title: beaconSizes[id].title,
+        art: <img className="node-sprite-preview" src={atlas.sprites.beacon} alt="" draggable={false}
+          style={{ transform: `scale(${beaconSizes[id].scale / beaconSizes.large.scale})` }} />,
+        save: () => onChange(item, { kind: "beacon-size", value: id }),
+      }))} />}
     {variants && <StyleOptions label="Node sprite" disabled={disabled} selected={spriteStyle(item)}
       options={spriteChoices.map((id) => ({
         id, title: variants[id].title,

@@ -21,7 +21,7 @@ export function itemTitle(item: Item) {
 }
 
 export function actionLabel(item: Item) {
-  if (item.type === "notes") return item.value.beacon ? "Show coverage for" : item.value.task ? "View task" : "Open note"
+  if (item.type === "notes") return item.value.beacon ? "Highlight items near" : item.value.task ? "View task" : "Open note"
   const clip = item.value
   if (clip.kind === "audio") return "Open audio"
   if (clip.action === "open" && webLink(clip.content ?? "")) return "Open link"

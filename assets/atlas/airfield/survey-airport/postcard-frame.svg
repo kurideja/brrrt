@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="4096" height="3072" viewBox="0 0 4096 3072" role="img" aria-labelledby="title">
+  <title id="title">Postcard inset rule and folded paper mounts</title>
+  <defs>
+    <g id="paper-mount">
+      <path d="M22 22H90L22 90Z" fill="#9b6954" stroke="#755141" stroke-width="1.5" stroke-linejoin="round"/>
+      <path d="M22 22H90L78 25H25L22 90Z" fill="#bd9175"/>
+      <path d="M22 90L90 22L74 28L28 74Z" fill="#825642"/>
+      <path d="M29 73L73 29" fill="none" stroke="#d0a788" stroke-opacity=".5" stroke-width="1"/>
+    </g>
+  </defs>
+  <rect x="108" y="108" width="3880" height="2856" fill="none" stroke="#766e56" stroke-opacity=".72" stroke-width="2.5"/>
+  <use href="#paper-mount"/>
+  <use href="#paper-mount" transform="translate(4096 0) scale(-1 1)"/>
+  <use href="#paper-mount" transform="translate(0 3072) scale(1 -1)"/>
+  <use href="#paper-mount" transform="translate(4096 3072) scale(-1 -1)"/>
+</svg>

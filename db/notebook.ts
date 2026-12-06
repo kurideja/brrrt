@@ -1,5 +1,6 @@
 export type NodeHighlight = 1 | 2 | 3
 export type NodeSprite = "standard" | "alternate" | "compact"
+export type BeaconSize = "small" | "medium" | "large"
 
 export type Note = {
   id: string
@@ -11,6 +12,7 @@ export type Note = {
   updated: number
   created?: number
   beacon?: boolean
+  beaconSize?: BeaconSize
   task?: boolean
   done?: boolean
   pinned?: boolean

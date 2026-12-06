@@ -1,0 +1,13 @@
+{
+  "title": "Radio Outpost",
+  "diorama": true,
+  "terrain": "board.webp",
+  "dioramaBackdrop": "workbench.webp",
+  "surround": { "light": "#090f19", "dark": "#090f19" },
+  "highlights": ["#78d2e8", "#f7b664", "#b8d99a"],
+  "spriteTitles": {
+    "clip": ["Cassette recorder", "Reel-to-reel recorder", "Pocket cassette"],
+    "note": ["Operator logbook", "QSL postcards", "Frequency notebook"]
+  },
+  "tasks": { "origin": { "x": 325, "y": 550 }, "columns": 4 }
+}

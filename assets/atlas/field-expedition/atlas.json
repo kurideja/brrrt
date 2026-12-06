@@ -1,5 +1,6 @@
 {
   "title": "Field Expedition",
+  "terrain": "river-valley.webp",
   "surround": { "light": "#c5cfbc", "dark": "#252f27" },
   "highlights": ["#76c2b9", "#e3a469", "#a7bd78"],
   "spriteTitles": {

@@ -2,13 +2,14 @@ import { access, readFile, readdir } from 'node:fs/promises';
 
 const root = 'assets/atlas';
 const files = [
-  'terrain.webp', 'beacon.webp', 'task.webp',
+  'beacon.webp', 'task.webp',
   'clip.webp', 'clip-alternate.webp', 'clip-compact.webp',
   'note.webp', 'note-alternate.webp', 'note-compact.webp',
 ];
 
 const isColor = (value) => typeof value === 'string' && /^#[\da-f]{6}$/i.test(value);
 const isText = (value) => typeof value === 'string' && value.trim().length > 0;
+const isTerrainPath = (value) => typeof value === 'string' && /^(?:[a-z0-9]+(?:-[a-z0-9]+)*\/)*[a-z0-9]+(?:-[a-z0-9]+)*\.webp$/.test(value);
 const isList = (value, check) => Array.isArray(value) && value.length === 3 && value.every(check);
 const uiTokens = new Set([
   'accent', 'primary', 'primary-hover', 'on-primary', 'active', 'active-edge',
@@ -26,6 +27,23 @@ export async function readAtlasConfigs() {
 
     if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(id)) invalid('folder name');
     if (!isText(config?.title)) invalid('title');
+    const terrain = config.terrain ?? 'terrain.webp';
+    if (!isTerrainPath(terrain)) invalid('terrain');
+    if (config.diorama !== undefined && typeof config.diorama !== 'boolean') invalid('diorama');
+    const dioramaBackdrop = config.dioramaBackdrop;
+    if (dioramaBackdrop !== undefined && (!config.diorama || !isTerrainPath(dioramaBackdrop))) invalid('dioramaBackdrop');
+    if (config.spriteAtlas !== undefined && !ids.includes(config.spriteAtlas)) invalid('spriteAtlas');
+    const terrainOverview = config.terrainOverview;
+    if (terrainOverview !== undefined && !isTerrainPath(terrainOverview)) invalid('terrainOverview');
+    const overlay = config.panoramaOverlay;
+    if (overlay !== undefined && (!overlay || terrainOverview || !isTerrainPath(overlay.file) ||
+        ![overlay.x, overlay.y, overlay.width, overlay.height].every(Number.isFinite) ||
+        overlay.x < 0 || overlay.y < 0 || overlay.width <= 0 || overlay.height <= 0 ||
+        overlay.x + overlay.width > 1 || overlay.y + overlay.height > 1)) invalid('panoramaOverlay');
+    const postcardFrame = config.postcardFrame;
+    if (config.diorama && (terrainOverview || overlay || postcardFrame)) invalid('diorama terrain');
+    if (postcardFrame !== undefined && (!terrainOverview || typeof postcardFrame !== 'string' ||
+        !/^(?:[a-z0-9]+(?:-[a-z0-9]+)*\/)*[a-z0-9]+(?:-[a-z0-9]+)*\.svg$/.test(postcardFrame))) invalid('postcardFrame');
     if (!isColor(config.surround?.light) || !isColor(config.surround?.dark)) invalid('surround colors');
     if (!isList(config.highlights, isColor)) invalid('highlights (expected three hex colors)');
     if (config.default !== undefined && typeof config.default !== 'boolean') invalid('default');
@@ -40,7 +58,10 @@ export async function readAtlasConfigs() {
         !Number.isFinite(config.tasks.origin?.y) || !Number.isInteger(config.tasks.columns) ||
         config.tasks.columns < 1 || config.tasks.columns > 12)) invalid('tasks');
 
-    await Promise.all(files.map((file) => access(`${folder}/${file}`)));
+    await Promise.all([
+      ...[terrain, terrainOverview, postcardFrame, overlay?.file, dioramaBackdrop].filter(Boolean).map((file) => access(`${folder}/${file}`)),
+      ...files.map((file) => access(`${root}/${config.spriteAtlas ?? id}/${file}`)),
+    ]);
     return { ...config, id };
   }));
   if (!configs.length) throw new Error(`No atlas configurations in ${root}`);

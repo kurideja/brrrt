@@ -1,11 +1,8 @@
 import { useLayoutEffect, useRef, useState, type ClipboardEvent } from "react"
-import { Bold, Check, ChevronLeft, ChevronRight, Crosshair, Home, Italic, List, ListOrdered, ListTodo, Maximize2, Minimize2, Plus, Redo2, Undo2, X } from "lucide-react"
+import { Bold, Check, ChevronLeft, ChevronRight, Crosshair, Home, Italic, List, ListOrdered, ListTodo, Maximize2, Minimize2, Plus, Redo2, Trash2, Undo2, X } from "lucide-react"
 import { readMedia, type Media, type Note } from "@/db/notebook"
 import { webLink } from "./media"
 import { itemTitle } from "./items"
-import type { Atlas } from "./atlases"
-import { noteBuilding, Piece, spriteChoices, spriteStyle } from "./Pieces"
-import { pieceTransfer } from "./AtlasMap"
 import { moveListFocus } from "./keyboard"
 
 const titleOf = (value: Note) => itemTitle({ type: "notes", value })
@@ -377,8 +374,7 @@ function TaskTitle({ task, onSave, onClose }: {
   </form>
 }
 
-export function Dock({ atlas, ready, notes, note, focus, onSelect, onNew, onEdit, onRename, onDiscard, onLocate, onStyle, onClose, expanded, onToggleExpanded }: {
-  atlas: Atlas
+export function Dock({ ready, notes, note, focus, onSelect, onNew, onEdit, onRename, onDiscard, onLocate, onClose, expanded, onToggleExpanded }: {
   ready: boolean
   notes: Note[]
   note?: Note
@@ -389,12 +385,10 @@ export function Dock({ atlas, ready, notes, note, focus, onSelect, onNew, onEdit
   onEdit: (id: string, body: string, html: string, media?: Media[]) => void
   onDiscard: (note: Note) => void
   onLocate: (note: Note) => void
-  onStyle: (note: Note, building: Note["building"]) => void
   expanded: boolean
   onToggleExpanded: () => void
   onClose: () => void
 }) {
-  const [styleOpen, setStyleOpen] = useState(false)
   const tabs = useRef<HTMLDivElement>(null)
   const tabGroup = useRef<HTMLDivElement>(null)
   const tabRow = useRef<HTMLDivElement>(null)
@@ -428,6 +422,9 @@ export function Dock({ atlas, ready, notes, note, focus, onSelect, onNew, onEdit
     <header className="drawer-heading">
       <h2><Home size={16} /> Notes</h2>
       <div className="notes-heading-actions">
+        {note && <button type="button" className="icon-btn" aria-label="Locate note on map" title="Locate note on map" onClick={() => onLocate(note)}>
+          <Crosshair size={16} aria-hidden="true" />
+        </button>}
         <button type="button" className="icon-btn notes-expand" aria-label="Expand notes" aria-pressed={expanded}
           title={expanded ? "Restore notes width" : "Expand notes"} onClick={onToggleExpanded}>
           {expanded ? <Minimize2 size={16} aria-hidden="true" /> : <Maximize2 size={16} aria-hidden="true" />}
@@ -441,7 +438,7 @@ export function Dock({ atlas, ready, notes, note, focus, onSelect, onNew, onEdit
           <div className="note-tabs" ref={tabs} aria-label="Open notes" onKeyDown={(event) =>
             moveListFocus(event, ".note-tab button:first-child", true)?.click()}>
             <div className="note-tab-row" ref={tabRow}>
-              {[...notes].reverse().map((item) => <div key={item.id} className={`note-tab ${item.id === note?.id ? "active" : ""}`}
+              {notes.map((item) => <div key={item.id} className={`note-tab ${item.id === note?.id ? "active" : ""}`}
                 onAuxClick={(event) => { if (event.button === 1) { event.preventDefault(); onDiscard(item) } }}
                 onMouseDown={(event) => { if (event.button === 1) event.preventDefault() }}>
                 <button type="button" aria-pressed={item.id === note?.id} onClick={() => onSelect(item.id)}>{titleOf(item)}</button>
@@ -453,38 +450,23 @@ export function Dock({ atlas, ready, notes, note, focus, onSelect, onNew, onEdit
         </div>
         <button type="button" className="icon-btn" aria-label="New note" disabled={!ready} onClick={onNew}><Plus size={18} /></button>
       </div>
-      {note ? <>
+      {note ?
         <div className="note-editor">
           <NoteTitle key={`title:${note.id}`} note={note} onRename={onRename} />
           <RichNote key={note.id} note={note} focus={focus} onEdit={onEdit} />
-        </div>
-        {styleOpen && <div className="house-picker" aria-label="Building style">
-          {spriteChoices.map((style) => {
-            const building = noteBuilding(style)
-            const { title } = atlas.sprites.note[style]
-            return <button key={style} type="button" title={title} aria-label={`Use ${title}`}
-              aria-pressed={spriteStyle({ type: "notes", value: note }) === style}
-              onClick={() => { onStyle(note, building); setStyleOpen(false) }} draggable onDragStart={(event) => {
-                event.dataTransfer.setData(pieceTransfer, `notes:${note.id}`)
-                event.dataTransfer.effectAllowed = "move"
-                onStyle(note, building)
-              }}><Piece atlas={atlas} item={{ type: "notes", value: { ...note, building } }} /></button>
-          })}
-        </div>}
-        <footer className="note-tools">
-          <button type="button" className="button" aria-expanded={styleOpen} onClick={() => setStyleOpen(!styleOpen)}><Home size={15} /> Building style</button>
-          <button type="button" className="icon-btn" aria-label="Locate note on map" title="Locate note on map" onClick={() => onLocate(note)}><Crosshair size={16} /></button>
-        </footer>
-      </> : <p className="drawer-empty">Add a note to build its first house.</p>}
+        </div> : <p className="drawer-empty">Add a note to start writing.</p>}
   </section>
 }
 
-export function TaskLane({ ready, open, focus, tasks, activeTask, onClose, onSelect, onLocate, onCancelEdit, onTask, onTaskEdit, onToggle, onDiscard }: {
+export function TaskLane({ ready, open, focus, tasks, taskNumber, activeTask, highlightedTask, onPreview, onClose, onSelect, onLocate, onCancelEdit, onTask, onTaskEdit, onToggle, onDiscard }: {
   ready: boolean
   open: boolean
   focus: number
   tasks: Note[]
+  taskNumber: (task: Note) => number | undefined
   activeTask?: string
+  highlightedTask?: string
+  onPreview: (id?: string) => void
   onClose: () => void
   onSelect: (id: string) => void
   onLocate: (task: Note) => void
@@ -522,8 +504,12 @@ export function TaskLane({ ready, open, focus, tasks, activeTask, onClose, onSel
         <input ref={compose} aria-label="New task" placeholder="Remember to…" value={task} disabled={!ready} onChange={(event) => setTask(event.target.value)} />
         <button type="submit" className="icon-btn" aria-label="Add task" disabled={!ready || !task.trim() || adding}><Plus size={18} /></button>
       </form>
-      <ol className="task-list" ref={list} onKeyDown={(event) => moveListFocus(event, ".task-title")}>{tasks.map((item, index) => <li key={item.id} className={`${item.done ? "done" : ""} ${activeTask === item.id ? "task-active" : ""}`}>
-        <span className="task-lane-number" aria-hidden="true">{index + 1}</span>
+      <ol className="task-list" ref={list} onKeyDown={(event) => moveListFocus(event, ".task-title")}>{tasks.map((item) => <li key={item.id} className={`${item.done ? "done" : ""} ${activeTask === item.id ? "task-active" : ""} ${highlightedTask === item.id ? "task-highlighted" : ""}`}
+        onPointerEnter={() => onPreview(item.id)} onPointerLeave={() => onPreview()}
+        onFocus={() => onPreview(item.id)} onBlur={(event) => {
+          if (!event.currentTarget.contains(event.relatedTarget)) onPreview()
+        }}>
+        <span className="task-lane-number" aria-hidden="true">{taskNumber(item)}</span>
         <button type="button" className="task-check" aria-pressed={!!item.done} aria-label={`Mark ${titleOf(item)} ${item.done ? "open" : "done"}`} onClick={() => onToggle(item)}>{item.done && <Check size={14} />}</button>
         {activeTask === item.id ? <TaskTitle key={item.id} task={item} onSave={onTaskEdit} onClose={() => {
           onCancelEdit()
@@ -535,7 +521,7 @@ export function TaskLane({ ready, open, focus, tasks, activeTask, onClose, onSel
             }}>{item.title || item.body}</button>
           <button type="button" className="icon-btn task-locate" aria-label={`Locate ${titleOf(item)} on map`}
             title="Locate on map" onClick={() => onLocate(item)}><Crosshair size={15} /></button>
-          <button type="button" className="icon-btn" aria-label={`Discard ${titleOf(item)}`} onClick={() => onDiscard(item)}><X size={14} /></button>
+          <button type="button" className="icon-btn" aria-label={`Discard ${titleOf(item)}`} title="Discard to-do" onClick={() => onDiscard(item)}><Trash2 size={14} /></button>
         </>}
       </li>)}</ol>
     </div>
