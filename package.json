@@ -1,6 +1,6 @@
 {
   "name": "brrrt",
-  "version": "0.0.1",
+  "version": "1.0.0",
   "private": true,
   "packageManager": "pnpm@10.34.0",
   "description": "A new tab for arranging notes, clipboard clips, and to-dos on a map.",
