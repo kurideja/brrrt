@@ -1,0 +1,46 @@
+{
+  "title": "Hairpin Hills",
+  "diorama": true,
+  "terrain": "board.webp",
+  "dioramaBackdrop": "workbench.webp",
+  "dioramaArt": {
+    "light": {
+      "boardMotion": "board-motion.webp",
+      "workbenchMotion": "workbench-motion.webp"
+    },
+    "dark": {
+      "board": "board-dark.webp",
+      "workbench": "workbench-dark.webp",
+      "boardMotion": "board-motion.webp",
+      "workbenchMotion": "workbench-motion.webp"
+    }
+  },
+  "surround": {
+    "light": "#484238",
+    "dark": "#151e27"
+  },
+  "highlights": [
+    "#73d6c6",
+    "#f9bb59",
+    "#f18870"
+  ],
+  "spriteTitles": {
+    "note": [
+      "Pit logbook",
+      "Lap-time clipboard",
+      "Setup cards"
+    ],
+    "clip": [
+      "Onboard camera",
+      "Media toolbox",
+      "USB drive"
+    ]
+  },
+  "tasks": {
+    "origin": {
+      "x": -525,
+      "y": 520
+    },
+    "columns": 4
+  }
+}

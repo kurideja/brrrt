@@ -59,6 +59,10 @@ function subscribeMotion(listener: () => void) {
   return () => preference.removeEventListener("change", listener)
 }
 
+export function useMotionAllowed() {
+  return useSyncExternalStore(subscribeMotion, motionAllowed)
+}
+
 function LayeredTerrain({ overview, detail, frame, showDetail }: { overview: string; detail: string; frame?: string; showDetail: boolean }) {
   const [detailLoaded, setDetailLoaded] = useState(false)
   const height = frame ? postcardHeight : mapHeight
@@ -73,12 +77,16 @@ function LayeredTerrain({ overview, detail, frame, showDetail }: { overview: str
   </div>
 }
 
-export function Terrain({ atlas, showDetail }: { atlas: Atlas; showDetail: boolean }) {
+export function Terrain({ atlas, board, boardMotion, hasWorkbench, showDetail }: {
+  atlas: Atlas; board: string; boardMotion?: string; hasWorkbench: boolean; showDetail: boolean
+}) {
   if (atlas.diorama) {
     const { width, height } = dioramaSize
+    const className = hasWorkbench ? "atlas-terrain atlas-terrain-transparent" : "atlas-terrain"
     return <div className="atlas-landscape atlas-diorama" aria-hidden="true"
       style={{ width, height, left: -width / 2, top: -height / 2 }}>
-      <img className={`atlas-terrain${atlas.dioramaBackdrop ? " atlas-terrain-transparent" : ""}`} src={atlas.terrain} alt="" draggable={false} />
+      <img className={className} src={board} alt="" draggable={false} />
+      {boardMotion && <img className={className} src={boardMotion} alt="" draggable={false} />}
     </div>
   }
   if (atlas.panoramaOverlay) {
@@ -91,7 +99,7 @@ export function Terrain({ atlas, showDetail }: { atlas: Atlas; showDetail: boole
 }
 
 function PanoramaTerrain({ terrain, overlay }: { terrain: string; overlay: NonNullable<Atlas["panoramaOverlay"]> }) {
-  const animate = useSyncExternalStore(subscribeMotion, motionAllowed)
+  const animate = useMotionAllowed()
   const surround = useRef<HTMLCanvasElement>(null)
 
   return <div className="atlas-landscape" aria-hidden="true"
@@ -110,7 +118,7 @@ function PanoramaTerrain({ terrain, overlay }: { terrain: string; overlay: NonNu
 }
 
 function LegacyTerrain({ atlas }: { atlas: Atlas }) {
-  const animate = useSyncExternalStore(subscribeMotion, motionAllowed)
+  const animate = useMotionAllowed()
   const still = useRef<HTMLCanvasElement>(null)
   const surround = useRef<HTMLCanvasElement>(null)
 

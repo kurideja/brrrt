@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type ClipboardEvent, type DragEvent, type KeyboardEvent } from "react"
 import {
-  ArrowDown, Bookmark, Check, Clipboard, ClipboardPaste, Clock3, Copy, ExternalLink, FileText, ListTodo, MapPin, Radio, RadioTower, Search, Trash2, Undo2, Upload, X,
+  ArrowDown, Bookmark, Check, ChevronLeft, ChevronRight, Clipboard, ClipboardPaste, Clock3, Copy, ExternalLink, FileText, ListTodo, MapPin, Monitor, Moon, Radio, RadioTower, Search, Sun, Trash2, Undo2, Upload, X,
 } from "lucide-react"
 import {
   addClips, addItems, addNoteAt, ensurePositions, noteDraftPrefix, readItems, recoverNoteDrafts, saveNoteContent, savePositions, setItemsDiscarded, stageNoteContent, updateItem,
@@ -14,13 +14,18 @@ import { Inspector } from "./Inspector"
 import { moveListFocus, submitOnShortcut } from "./keyboard"
 import { noteBuilding, type NodeAppearanceChange } from "./Pieces"
 import { actionLabel, ItemIcon, itemKey, itemTitle, MediaView, type Item } from "./items"
-import { atlasKey, atlases, atlasUiStyle, getAtlas, savedAtlas } from "./atlases"
+import { atlasKey, atlases, atlasUiStyle, getAtlas, savedAtlas, type Atlas } from "./atlases"
 import { constrainPlacement, type Point } from "./Terrain"
 import { copyClip, downloadClip, mediaCapture, textCapture, webLink, type Capture } from "./media"
 
 type Data = { notes: Note[]; clips: Clip[]; zones: Zone[]; placements: Placement[] }
 type Store = keyof Data
 type Feed = "inbox" | "timeline" | "bookmarks" | "discarded"
+
+const themeOptions = [
+  { id: "auto", title: "System", icon: Monitor },
+  ...uiThemes.map((theme) => ({ ...theme, icon: theme.scheme === "light" ? Sun : Moon })),
+]
 
 const groupNames: Record<Feed, string> = { inbox: "Clips", timeline: "Timeline", bookmarks: "Bookmarks", discarded: "Discarded" }
 const feedIcons = { inbox: Clipboard, timeline: Clock3, bookmarks: Bookmark, discarded: Trash2 }
@@ -98,9 +103,25 @@ export function Cockpit() {
     }
   }, [])
 
-  function chooseTheme(next: string) {
-    setTheme(next)
-    try { localStorage.setItem(themeKey, next) } catch { /* Keep the current tab's choice. */ }
+  const themeIndex = themeOptions.findIndex(({ id }) => id === theme)
+  const currentTheme = themeOptions[themeIndex]
+  const nextTheme = themeOptions[(themeIndex + 1) % themeOptions.length]
+  const ThemeIcon = currentTheme.icon
+  const themeLabel = `Theme: ${currentTheme.title}. Switch to ${nextTheme.title}`
+
+  function cycleTheme() {
+    setTheme(nextTheme.id)
+    try { localStorage.setItem(themeKey, nextTheme.id) } catch { /* Keep the current tab's choice. */ }
+  }
+
+  function chooseAtlas(next: Atlas) {
+    setAtlas(next)
+    try { localStorage.setItem(atlasKey, next.id) } catch { /* Keep this tab's choice. */ }
+  }
+
+  function stepAtlas(direction: number) {
+    const index = atlases.indexOf(atlas)
+    chooseAtlas(atlases[(index + direction + atlases.length) % atlases.length])
   }
 
   const [data, setData] = useState<Data>({ notes: [], clips: [], zones: [], placements: [] })
@@ -932,22 +953,26 @@ export function Cockpit() {
           beaconWrite.current = false
           if (saved) setBeaconEditor((current) => current?.id === id && current.text === text ? undefined : current)
         })
-      }} onChooseTool={setPlacing} themeControl={<details className="map-settings"><summary>Map settings</summary><div className="theme-control">
-          {atlases.length > 1 && <label>Atlas
-          <select className="theme-switch atlas-switch" aria-label="Atlas" title="Atlas" value={atlas.id}
-            onChange={(event) => {
-              const next = getAtlas(event.currentTarget.value)
-              setAtlas(next)
-              try { localStorage.setItem(atlasKey, next.id) } catch { /* Keep this tab’s choice. */ }
-            }}>
+      }} onChooseTool={setPlacing} appearanceControls={<>
+        {atlases.length > 1 && <div className="atlas-controls" role="group" aria-label="Switch atlas" onKeyDown={(event) => {
+          if (!(event.target instanceof HTMLButtonElement) || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return
+          if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return
+          event.preventDefault()
+          stepAtlas(event.key === "ArrowLeft" ? -1 : 1)
+        }}>
+          <button type="button" aria-label="Previous atlas" title="Previous atlas" aria-keyshortcuts="ArrowLeft"
+            onClick={() => stepAtlas(-1)}><ChevronLeft size={17} aria-hidden="true" /></button>
+          <select className="atlas-switch" aria-label="Atlas" title={atlas.title} value={atlas.id}
+            onChange={(event) => chooseAtlas(getAtlas(event.currentTarget.value))}>
             {atlases.map(({ id, title }) => <option key={id} value={id}>{title}</option>)}
-          </select></label>}
-          <label>Appearance<select className="theme-switch" aria-label="Theme" title="Theme" value={theme}
-            onChange={(event) => chooseTheme(event.currentTarget.value)}>
-            <option value="auto">Auto</option>
-            {uiThemes.map(({ id, title }) => <option key={id} value={id}>{title}</option>)}
-          </select></label>
-        </div></details>} onCreate={(kind, point) => void createNode(kind, point)}
+          </select>
+          <button type="button" aria-label="Next atlas" title="Next atlas" aria-keyshortcuts="ArrowRight"
+            onClick={() => stepAtlas(1)}><ChevronRight size={17} aria-hidden="true" /></button>
+        </div>}
+        <button type="button" aria-label={themeLabel} title={themeLabel} onClick={cycleTheme}>
+          <ThemeIcon size={17} aria-hidden="true" />
+        </button>
+      </>} onCreate={(kind, point) => void createNode(kind, point)}
       onAddTask={() => {
         setPlacing(undefined)
         setTaskLaneOpen(true)

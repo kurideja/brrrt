@@ -3,7 +3,10 @@
   "diorama": true,
   "terrain": "board.webp",
   "dioramaBackdrop": "workbench.webp",
-  "surround": { "light": "#090f19", "dark": "#090f19" },
+  "dioramaArt": {
+    "light": { "board": "board-light.webp", "workbench": "workbench-light.webp" }
+  },
+  "surround": { "light": "#111b2d", "dark": "#090f19" },
   "highlights": ["#78d2e8", "#f7b664", "#b8d99a"],
   "spriteTitles": {
     "clip": ["Cassette recorder", "Reel-to-reel recorder", "Pocket cassette"],

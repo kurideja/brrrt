@@ -1,0 +1,21 @@
+{
+  "title": "Rigging Bench",
+  "diorama": true,
+  "terrain": "board.webp",
+  "dioramaBackdrop": "workbench.webp",
+  "dioramaArt": {
+    "light": { "boardMotion": "board-motion.webp" },
+    "dark": {
+      "board": "board-dark.webp",
+      "workbench": "workbench-dark.webp",
+      "boardMotion": "board-motion.webp"
+    }
+  },
+  "surround": { "light": "#826549", "dark": "#222933" },
+  "highlights": ["#f2ba69", "#78d8cd", "#eb9380"],
+  "spriteTitles": {
+    "note": ["Knot journal", "Waterproof logbook", "Cord-bound cards"],
+    "clip": ["Photo carabiner", "Roll-top gear pouch", "Brass spring clip"]
+  },
+  "tasks": { "origin": { "x": 325, "y": 550 }, "columns": 4 }
+}

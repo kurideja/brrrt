@@ -1,12 +1,17 @@
 import type { CSSProperties } from "react"
 import type { NodeHighlight, NodeSprite } from "@/db/notebook"
+import type { ColorScheme } from "@/lib/theme"
 import type { Point } from "./Terrain"
-
-type ColorScheme = "light" | "dark"
 type SpriteRole = "clip" | "note"
 type AtlasSprite = { title: string; image: string }
 type ToDoArea = { origin: Point; columns: number }
 type PanoramaOverlay = Point & { file: string; width: number; height: number }
+type DioramaArt = Partial<Record<ColorScheme, {
+  board?: string
+  workbench?: string
+  boardMotion?: string
+  workbenchMotion?: string
+}>>
 type UiColors = Partial<Record<"accent" | "primary" | "primary-hover" | "on-primary" | "active" | "active-edge" | "panel" | "surface" | "ink" | "muted" | "line" | "edge" | "hover", string>>
 
 type AtlasConfig = {
@@ -15,6 +20,7 @@ type AtlasConfig = {
   terrain?: string
   diorama?: boolean
   dioramaBackdrop?: string
+  dioramaArt?: DioramaArt
   spriteAtlas?: string
   terrainOverview?: string
   panoramaOverlay?: PanoramaOverlay
@@ -33,6 +39,7 @@ export type Atlas = {
   terrain: string
   diorama?: boolean
   dioramaBackdrop?: string
+  dioramaArt?: DioramaArt
   terrainOverview?: string
   panoramaOverlay?: PanoramaOverlay
   postcardFrame?: string
@@ -60,6 +67,11 @@ function loadAtlas(config: AtlasConfig): Atlas {
   return {
     id, title, surround, ui, diorama: config.diorama,
     dioramaBackdrop: config.dioramaBackdrop && `${directory}/${config.dioramaBackdrop}`,
+    dioramaArt: config.dioramaArt && Object.fromEntries(
+      Object.entries(config.dioramaArt).map(([scheme, layers]) => [scheme,
+        Object.fromEntries(Object.entries(layers).map(([layer, file]) => [layer, `${directory}/${file}`])),
+      ]),
+    ),
     terrain: `${directory}/${config.terrain ?? "terrain.webp"}`,
     terrainOverview: config.terrainOverview && `${directory}/${config.terrainOverview}`,
     panoramaOverlay: config.panoramaOverlay && {

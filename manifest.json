@@ -4,6 +4,6 @@
   "version": "0.0.1",
   "description": "A local field notebook for your browser's new tab",
   "icons": { "128": "assets/icon.png" },
-  "permissions": ["clipboardRead", "clipboardWrite"],
+  "permissions": ["clipboardRead"],
   "chrome_url_overrides": { "newtab": "tabs/custom.html" }
 }

@@ -32,6 +32,22 @@ export async function readAtlasConfigs() {
     if (config.diorama !== undefined && typeof config.diorama !== 'boolean') invalid('diorama');
     const dioramaBackdrop = config.dioramaBackdrop;
     if (dioramaBackdrop !== undefined && (!config.diorama || !isTerrainPath(dioramaBackdrop))) invalid('dioramaBackdrop');
+    const artFiles = [];
+    if (config.dioramaArt !== undefined) {
+      const art = config.dioramaArt;
+      if (!config.diorama || !art || typeof art !== 'object' || Array.isArray(art)) invalid('dioramaArt');
+      for (const [scheme, layers] of Object.entries(art)) {
+        if (!['light', 'dark'].includes(scheme) || !layers || typeof layers !== 'object' ||
+            Array.isArray(layers)) invalid(`dioramaArt.${scheme}`);
+        for (const [layer, file] of Object.entries(layers)) {
+          if (!['board', 'workbench', 'boardMotion', 'workbenchMotion'].includes(layer) || !isTerrainPath(file)) {
+            invalid(`dioramaArt.${scheme}.${layer}`);
+          }
+          artFiles.push(file);
+        }
+        if (layers.workbenchMotion && !layers.workbench && !dioramaBackdrop) invalid(`dioramaArt.${scheme}.workbenchMotion`);
+      }
+    }
     if (config.spriteAtlas !== undefined && !ids.includes(config.spriteAtlas)) invalid('spriteAtlas');
     const terrainOverview = config.terrainOverview;
     if (terrainOverview !== undefined && !isTerrainPath(terrainOverview)) invalid('terrainOverview');
@@ -60,6 +76,7 @@ export async function readAtlasConfigs() {
 
     await Promise.all([
       ...[terrain, terrainOverview, postcardFrame, overlay?.file, dioramaBackdrop].filter(Boolean).map((file) => access(`${folder}/${file}`)),
+      ...artFiles.map((file) => access(`${folder}/${file}`)),
       ...files.map((file) => access(`${root}/${config.spriteAtlas ?? id}/${file}`)),
     ]);
     return { ...config, id };
