@@ -11,7 +11,8 @@ permissions:
 
 jobs:
   package:
-    runs-on: ubuntu-latest
+    # Playwright 1.58.2 supports Ubuntu 24.04 for Chromium installation.
+    runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v4
