@@ -1,0 +1,46 @@
+{
+  "title": "Weekend Workbench",
+  "diorama": true,
+  "terrain": "board.webp",
+  "dioramaBackdrop": "workbench.webp",
+  "dioramaArt": {
+    "light": {
+      "boardMotion": "board-motion.webp",
+      "workbenchMotion": "workbench-motion.webp"
+    },
+    "dark": {
+      "board": "board-dark.webp",
+      "workbench": "workbench-dark.webp",
+      "boardMotion": "board-motion.webp",
+      "workbenchMotion": "workbench-motion.webp"
+    }
+  },
+  "surround": {
+    "light": "#4c4a3c",
+    "dark": "#1e262b"
+  },
+  "highlights": [
+    "#87e2cc",
+    "#ffc773",
+    "#f59374"
+  ],
+  "spriteTitles": {
+    "note": [
+      "Schematic notebook",
+      "Project clipboard",
+      "Build cards"
+    ],
+    "clip": [
+      "Component tray",
+      "Parts toolbox",
+      "USB drive"
+    ]
+  },
+  "tasks": {
+    "origin": {
+      "x": -830,
+      "y": 950
+    },
+    "columns": 4
+  }
+}

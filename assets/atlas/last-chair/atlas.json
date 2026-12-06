@@ -1,0 +1,22 @@
+{
+  "title": "Last Chair",
+  "diorama": true,
+  "terrain": "board.webp",
+  "dioramaBackdrop": "workbench.webp",
+  "dioramaArt": {
+    "light": { "boardMotion": "board-motion.webp", "workbenchMotion": "workbench-motion.webp" },
+    "dark": {
+      "board": "board-dark.webp",
+      "workbench": "workbench-dark.webp",
+      "boardMotion": "board-motion.webp",
+      "workbenchMotion": "workbench-motion.webp"
+    }
+  },
+  "surround": { "light": "#5c748a", "dark": "#17283e" },
+  "highlights": ["#72dce3", "#ffa256", "#daa7f0"],
+  "spriteTitles": {
+    "note": ["Trail sign", "Alpine route guide", "Pocket ski log"],
+    "clip": ["Lift pass", "Ski goggles", "Action camera"]
+  },
+  "tasks": { "origin": { "x": -650, "y": 1025 }, "columns": 4 }
+}

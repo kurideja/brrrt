@@ -1,0 +1,10 @@
+Turn Chrome’s new tab into a spatial notebook. Pick an illustrated atlas and give your notes, clipboard clips, and to-dos a place on the map.
+
+Keep a project note next to its reference links. Drop a beacon to mark an area. Move related items together, or search across the atlas and jump straight to what you need.
+
+• Write rich-text notes and add images.
+• Save and reuse text, links, images, and audio from the Clipboard drawer.
+• Arrange to-dos in a chain and check them off on the map.
+• Switch atlases while keeping your items in the same positions.
+
+Your saved items and map layout stay in this browser.

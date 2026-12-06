@@ -1,0 +1,28 @@
+{
+  "title": "Production Purrs",
+  "diorama": true,
+  "terrain": "board.webp",
+  "dioramaBackdrop": "workbench.webp",
+  "dioramaArt": {
+    "light": {
+      "boardMotion": "board-motion.webp",
+      "workbenchMotion": "workbench-motion.webp"
+    },
+    "dark": {
+      "board": "board-dark.webp",
+      "workbench": "workbench-dark.webp",
+      "boardMotion": "board-motion.webp",
+      "workbenchMotion": "workbench-motion.webp"
+    }
+  },
+  "surround": {
+    "light": "#4c462d",
+    "dark": "#201c1a"
+  },
+  "highlights": ["#65eed0", "#ffcb68", "#f79a85"],
+  "spriteTitles": {
+    "note": ["Open laptop", "Desk journal", "Clip memo pad"],
+    "clip": ["Portable drive", "Photo tin", "USB stick"]
+  },
+  "tasks": { "origin": { "x": -720, "y": 550 }, "columns": 4 }
+}

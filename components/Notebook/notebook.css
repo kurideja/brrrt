@@ -1,7 +1,6 @@
 :root {
-  font-family: "Avenir Next", "Segoe UI", system-ui, sans-serif;
-  --mono: "SFMono-Regular", Consolas, monospace;
-  font-synthesis: none;
+  font-family: system-ui, sans-serif;
+  --mono: ui-monospace, monospace;
 }
 
 .notebook {
@@ -339,7 +338,7 @@ h1, h2, p { margin: 0; }
 .toolbar-zone .button:not(.primary):hover:not(:disabled) { background: var(--hover); }
 .atlas-controls { display: flex; align-items: center; }
 .atlas-switch {
-  width: 125px; height: 36px; border-radius: 9px; padding-inline: 6px; border: 1px solid var(--panel-divider);
+  width: clamp(125px, calc(100vw - 375px), 160px); height: 36px; border-radius: 9px; padding-inline: 6px; border: 1px solid var(--panel-divider);
   background: var(--surface); box-shadow: inset 0 1px var(--control-sheen);
   color: var(--ink); font: inherit; font-size: 12px; font-weight: 650; cursor: pointer;
 }

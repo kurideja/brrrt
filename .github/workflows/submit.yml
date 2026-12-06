@@ -1,9 +1,16 @@
-name: "Submit to Web Store"
+name: Chrome Web Store
+
 on:
   workflow_dispatch:
+  push:
+    tags:
+      - 'v*'
+
+permissions:
+  contents: read
 
 jobs:
-  build:
+  package:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -12,14 +19,44 @@ jobs:
         with:
           node-version: 22
           cache: pnpm
+      - name: Check tagged version
+        if: github.ref_type == 'tag'
+        run: |
+          version=$(node -p "require('./manifest.json').version")
+          if [ "$GITHUB_REF_NAME" != "v$version" ]; then
+            echo "Tag $GITHUB_REF_NAME must match manifest version v$version" >&2
+            exit 1
+          fi
       - run: pnpm install --frozen-lockfile
       - run: pnpm typecheck
       - run: pnpm build
+      - run: pnpm exec playwright install --with-deps chromium
+      - run: node scripts/store-assets.mjs
       - name: Package the extension
         working-directory: build/chrome-mv3-prod
-        run: zip -r ../chrome-mv3-prod.zip manifest.json assets tabs
-      - name: Browser Platform Publish
-        uses: PlasmoHQ/bpp@v3
+        run: zip -r ../chrome-web-store/brrrt.zip manifest.json assets tabs
+      - uses: actions/upload-artifact@v4
         with:
-          keys: ${{ secrets.SUBMIT_KEYS }}
-          artifact: build/chrome-mv3-prod.zip
+          name: chrome-web-store
+          path: build/chrome-web-store/
+          if-no-files-found: error
+
+  publish:
+    if: github.event_name == 'push' && vars.CHROME_WEB_STORE_AUTO_PUBLISH == 'true'
+    needs: package
+    runs-on: ubuntu-latest
+    concurrency:
+      group: chrome-web-store-publish
+      cancel-in-progress: false
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: chrome-web-store
+      - name: Submit for Chrome Web Store review
+        uses: cssnr/webstore-publish-action@v1
+        with:
+          extension_id: ${{ vars.CHROME_WEB_STORE_EXTENSION_ID }}
+          publisher_id: ${{ vars.CHROME_WEB_STORE_PUBLISHER_ID }}
+          json_data: ${{ secrets.CHROME_WEB_STORE_SERVICE_ACCOUNT }}
+          zip_file: brrrt.zip
+          publish: default

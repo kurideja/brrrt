@@ -1,0 +1,22 @@
+{
+  "title": "Side Out",
+  "diorama": true,
+  "terrain": "board.webp",
+  "dioramaBackdrop": "workbench.webp",
+  "dioramaArt": {
+    "light": { "boardMotion": "board-motion.webp", "workbenchMotion": "workbench-motion.webp" },
+    "dark": {
+      "board": "board-dark.webp",
+      "workbench": "workbench-dark.webp",
+      "boardMotion": "board-motion.webp",
+      "workbenchMotion": "workbench-motion.webp"
+    }
+  },
+  "surround": { "light": "#617b80", "dark": "#242d44" },
+  "highlights": ["#40c2b9", "#ff8e69", "#ffdb73"],
+  "spriteTitles": {
+    "note": ["Lineup board", "Coach’s notebook", "Pocket playbook"],
+    "clip": ["Photo scorecard", "Score clicker", "Beach camera"]
+  },
+  "tasks": { "origin": { "x": -600, "y": 910 }, "columns": 4 }
+}

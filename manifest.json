@@ -1,8 +1,9 @@
 {
   "manifest_version": 3,
-  "name": "Brrrt",
+  "name": "Brrrt — Spatial Notebook",
+  "short_name": "Brrrt",
   "version": "0.0.1",
-  "description": "A local field notebook for your browser's new tab",
+  "description": "A new tab for arranging notes, clipboard clips, and to-dos on a map.",
   "icons": { "128": "assets/icon.png" },
   "permissions": ["clipboardRead"],
   "chrome_url_overrides": { "newtab": "tabs/custom.html" }

@@ -1,4 +1,4 @@
-# Brrrt
+# Brrrt — Spatial Notebook
 
 Brrrt turns Chrome’s new tab into a spatial notebook. The atlas gives notes, clipboard clips, to-dos, and beacons a place on the map. The map and its contents stay on the device.
 
@@ -16,7 +16,24 @@ Run `pnpm build:web` to build the standalone Notebook in `build/web`. Serve that
 
 In Vercel, import this Git repository or connect it to your existing project. Use the repository root as the **Root Directory**, and select the branch you want to use for production. Leave **Install Command** on automatic and set `ENABLE_EXPERIMENTAL_COREPACK=1` for Preview and Production so Vercel uses the pnpm version pinned in `package.json`. The checked-in `vercel.json` selects the **Other** framework preset, runs `pnpm build:web`, and serves `build/web`. Deploy or redeploy the project after these files reach the production branch.
 
-GitHub Actions checks both builds on pushes and pull requests. Run **Submit to Web Store** manually in GitHub Actions to package and submit the Chrome extension.
+GitHub Actions checks both builds on pushes and pull requests.
+
+## Package for the Chrome Web Store
+
+Run **Chrome Web Store** from GitHub Actions and download the **chrome-web-store** artifact from the run summary. It contains the upload ZIP, the listing title and descriptions, two 1280 × 800 screenshots with sample content, the 128 × 128 icon, and a 440 × 280 promo tile. The same workflow builds the artifact for version tags such as `v0.0.2`, which must match `manifest.json`.
+
+Create the item and upload its first ZIP in the Chrome Web Store Developer Dashboard. Fill in the listing and privacy fields there. Use the dashboard for later changes to listing text and images too. [Chrome Web Store API documentation](https://developer.chrome.com/docs/webstore/api)
+
+To enable automatic submission for later versions, [authorize a service account](https://developer.chrome.com/docs/webstore/service-accounts), then add these repository settings under **Settings → Secrets and variables → Actions**.
+
+| Kind | Name | Value |
+| --- | --- | --- |
+| Variable | `CHROME_WEB_STORE_PUBLISHER_ID` | Publisher ID from the Developer Dashboard |
+| Variable | `CHROME_WEB_STORE_EXTENSION_ID` | Item ID from the Developer Dashboard |
+| Secret | `CHROME_WEB_STORE_SERVICE_ACCOUNT` | Service account credentials JSON |
+| Variable | `CHROME_WEB_STORE_AUTO_PUBLISH` | `true` |
+
+With publishing enabled, push a matching version tag to submit the ZIP for review. Chrome publishes the update after it passes review. Increment the manifest version for every submission. The manual workflow always builds an artifact for review.
 
 ## Use the map
 

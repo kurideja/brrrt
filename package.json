@@ -3,7 +3,7 @@
   "version": "0.0.1",
   "private": true,
   "packageManager": "pnpm@10.34.0",
-  "description": "A local field notebook for your browser's new tab",
+  "description": "A new tab for arranging notes, clipboard clips, and to-dos on a map.",
   "scripts": {
     "build": "node scripts/build.mjs",
     "build:web": "node scripts/build.mjs web",
@@ -22,6 +22,7 @@
     "@types/react": "18.2.37",
     "@types/react-dom": "18.2.15",
     "esbuild": "0.18.20",
+    "playwright": "1.58.2",
     "typescript": "5.2.2"
   }
 }
