@@ -36,6 +36,12 @@ jobs:
       - name: Package the extension
         working-directory: build/chrome-mv3-prod
         run: zip -r ../chrome-web-store/brrrt.zip manifest.json assets tabs
+      - name: Upload the extension ZIP
+        uses: actions/upload-artifact@v7
+        with:
+          path: build/chrome-web-store/brrrt.zip
+          archive: false
+          if-no-files-found: error
       - uses: actions/upload-artifact@v4
         with:
           name: chrome-web-store
