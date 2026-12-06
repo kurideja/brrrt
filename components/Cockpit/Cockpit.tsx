@@ -933,7 +933,7 @@ export function Cockpit() {
           if (saved) setBeaconEditor((current) => current?.id === id && current.text === text ? undefined : current)
         })
       }} onChooseTool={setPlacing} themeControl={<details className="map-settings"><summary>Map settings</summary><div className="theme-control">
-          <label>Atlas
+          {atlases.length > 1 && <label>Atlas
           <select className="theme-switch atlas-switch" aria-label="Atlas" title="Atlas" value={atlas.id}
             onChange={(event) => {
               const next = getAtlas(event.currentTarget.value)
@@ -941,7 +941,7 @@ export function Cockpit() {
               try { localStorage.setItem(atlasKey, next.id) } catch { /* Keep this tab’s choice. */ }
             }}>
             {atlases.map(({ id, title }) => <option key={id} value={id}>{title}</option>)}
-          </select></label>
+          </select></label>}
           <label>Appearance<select className="theme-switch" aria-label="Theme" title="Theme" value={theme}
             onChange={(event) => chooseTheme(event.currentTarget.value)}>
             <option value="auto">Auto</option>

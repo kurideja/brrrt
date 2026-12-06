@@ -269,9 +269,6 @@ h1, h2, p { margin: 0; }
   --beacon-light: var(--beacon-accent, #ffce8a);
 }
 [data-diorama] .map-task-link { --node-scale: 2.8; }
-[data-atlas="radio-outpost-daylight"] .atlas-diorama .atlas-terrain {
-  filter: brightness(1.7) saturate(1.15);
-}
 .map-navigation, .node-palette {
   position: absolute; bottom: var(--toolbar-top); display: flex; align-items: center; gap: 4px; padding: 5px;
   border-radius: 15px;
