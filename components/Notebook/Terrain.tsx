@@ -8,6 +8,7 @@ export const mapWidth = 7040
 export const mapHeight = 4312
 export const postcardHeight = mapWidth * 3 / 4
 export const dioramaSize = { width: 12000, height: 8000 }
+export const labelZoom = .19
 
 // Exclude the outer 4% fade on each edge when constraining the camera.
 export const opaqueTerrain = { width: mapWidth * .92, height: mapHeight * .92 }
@@ -77,16 +78,19 @@ function LayeredTerrain({ overview, detail, frame, showDetail }: { overview: str
   </div>
 }
 
-export function Terrain({ atlas, board, boardMotion, hasWorkbench, showDetail }: {
-  atlas: Atlas; board: string; boardMotion?: string; hasWorkbench: boolean; showDetail: boolean
+export function Terrain({ atlas, board, hasWorkbench, showDetail }: {
+  atlas: Atlas; board: string; hasWorkbench: boolean; showDetail: boolean
 }) {
   if (atlas.diorama) {
-    const { width, height } = dioramaSize
+    // Keep the static board at artwork scale. The 12000 × 8000 map is a
+    // coordinate system, and doesn't need an equally large animated layer.
+    const width = 1536
+    const scale = dioramaSize.width / width
+    const height = dioramaSize.height / scale
     const className = hasWorkbench ? "atlas-terrain atlas-terrain-transparent" : "atlas-terrain"
     return <div className="atlas-landscape atlas-diorama" aria-hidden="true"
-      style={{ width, height, left: -width / 2, top: -height / 2 }}>
+      style={{ width, height, left: -width / 2, top: -height / 2, transform: `scale(${scale})` }}>
       <img className={className} src={board} alt="" draggable={false} />
-      {boardMotion && <img className={className} src={boardMotion} alt="" draggable={false} />}
     </div>
   }
   if (atlas.panoramaOverlay) {

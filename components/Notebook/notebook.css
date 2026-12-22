@@ -21,13 +21,7 @@
   --active-edge: #629b8d;
   --shadow: 0 2px 6px #193a3020, 0 12px 30px #193a3028;
   --label-shadow: 0 2px 6px #193a3033;
-  --glass-fill: #edf7efe0;
-  --glass-panel: #eaf5eeeb;
-  --glass-edge: #f7fffbd9;
-  --glass-sheen: #ffffffb3;
   --glass-light: #ffffff78;
-  --glass-shade: #518a7614;
-  --glass-shadow: 0 2px 6px #18342d33, 0 16px 38px #18342d40;
   --panel-divider: #264b3e22;
   --panel-well: #ffffff87;
   --control-sheen: #ffffff99;
@@ -61,13 +55,7 @@
   --active-edge: #72b8a8;
   --shadow: 0 2px 6px #06120f55, 0 12px 30px #06120f66;
   --label-shadow: 0 2px 6px #06120f60;
-  --glass-fill: #0c2123cc;
-  --glass-panel: #0b1c20d9;
-  --glass-edge: #b7efdc4a;
-  --glass-sheen: #d3fff054;
   --glass-light: #70bbad2e;
-  --glass-shade: #020a1280;
-  --glass-shadow: 0 2px 6px #02090b80, 0 18px 40px #02090b73;
   --panel-divider: #b3e6dc29;
   --panel-well: #060f166b;
   --control-sheen: #c4f4e32b;
@@ -120,14 +108,18 @@ h1, h2, p { margin: 0; }
   --terrain-fade: transparent, #000a 2%, black 6%, black 94%, #000a 98%, transparent;
 }
 .atlas-room {
-  position: absolute; inset: 0;
+  position: absolute; inset: -14px;
   background: center 60% / cover no-repeat;
   pointer-events: none;
 }
-@media (prefers-reduced-motion: no-preference) {
-  .atlas-room { transform: var(--room-transform, none); }
-}
-.world-pieces { position: absolute; top: 0; left: 0; transform-origin: 0 0; pointer-events: none; }
+.world-terrain, .world-pieces { position: absolute; top: 0; left: 0; transform-origin: 0 0; pointer-events: none; }
+.world-pieces { will-change: transform; }
+.map-canvas { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.map-surface:not([data-gpu]) .map-canvas { visibility: hidden; }
+.map-surface[data-gpu] .world-terrain,
+.map-surface[data-gpu] .map-piece > .atlas-sprite { display: none; }
+/* The canvas already draws halos behind its sprites. */
+.map-surface[data-gpu] .map-piece::before { content: none; }
 .legacy-zone { position: absolute; transform: translate(-50%, 14px); color: #fff3cc; background: #36452fdb; border: 1px solid #d5cca2; padding: 3px 7px; border-radius: 6px; white-space: nowrap; font: 10px var(--mono); }
 .zone-blue { background: #335462; }
 .zone-amber { background: #674d2c; }
@@ -209,21 +201,25 @@ h1, h2, p { margin: 0; }
     color-mix(in srgb, var(--halo-color) 92%, transparent) 43%,
     color-mix(in srgb, var(--halo-color) 62%, transparent) 68%, transparent 100%);
 }
-.map-piece > .piece { filter: drop-shadow(0 2px 2px #172526a6); }
+.map-piece:is(:hover, :focus-within, .selected) > .piece { filter: drop-shadow(0 2px 2px #172526a6); }
 .map-piece:is(:hover, :focus-within) { z-index: 210000; }
 .map-piece.dragging { z-index: 210001; }
+.map-surface.over-marker:not(.placing,.panning) { cursor: pointer; }
+/* The canvas resolves overlapping sprites. Only deliberate controls intercept clicks. */
+.map-surface[data-gpu] .map-piece { pointer-events: none; }
+.map-surface[data-gpu] .map-piece .piece-caption { pointer-events: auto; }
 .map-piece.beacon-piece { z-index: calc(110000 + var(--piece-depth)); }
 .map-piece.beacon-piece:is(.selected, :hover, :focus-within, .dragging) { z-index: 210000; }
 .map-piece.beacon-piece.beacon-editing { z-index: 210002; }
 .map-piece:is(.selected, .task-highlighted):not(.dragging, .beacon-piece) { z-index: 210001; }
 
-.map-overview .map-piece:not(.beacon-piece, .task-highlighted, :focus-within) .piece-caption {
+.map-overview:not([data-labels]) .map-piece:not(.beacon-piece, .task-highlighted, :focus-within) .piece-caption {
   opacity: 0; pointer-events: none;
 }
-[data-diorama] .map-overview .map-piece:not(.beacon-piece, .selected, :hover, :focus-within) .piece-caption {
+[data-diorama] .world-pieces:not([data-labels]) .map-piece:not(.beacon-piece, .selected, :focus-within, .task-highlighted) .piece-caption {
   opacity: 0; pointer-events: none;
 }
-[data-diorama] .map-overview .map-piece:is(.selected, :hover, :focus-within) .piece-caption {
+[data-diorama] .world-pieces .map-piece:is(.selected, :focus-within,.task-highlighted) .piece-caption {
   opacity: 1; pointer-events: auto;
 }
 [data-diorama] .piece-caption { transform: translateX(-50%) scale(var(--label-scale, 1)); }
@@ -274,7 +270,7 @@ h1, h2, p { margin: 0; }
   background: transparent; border: 1px solid transparent; border-radius: 9px;
 }
 .map-navigation button:hover:not(:disabled) { color: var(--accent); background: var(--hover); border-color: var(--edge); }
-.compass { display: inline-flex; gap: 3px; align-items: center; padding: 0 6px; font: 11px var(--mono); color: var(--accent); }
+.map-navigation .zoom-level { width: 52px; font: 600 12px var(--mono); color: var(--accent); }
 .map-navigation .select-mode { display: flex; justify-content: center; width: auto; gap: 5px; padding-inline: 8px; font-size: 12px; }
 .map-navigation .select-mode[aria-pressed="true"] { border-color: var(--active-edge); color: var(--accent); background: var(--active); }
 .select-hint {
@@ -284,6 +280,9 @@ h1, h2, p { margin: 0; }
 }
 .notebook:has(.select-hint) { --drawer-bottom: 110px; }
 .map-surface.selecting { cursor: crosshair; }
+.map-surface.selecting:not(.placing,.panning) { cursor: crosshair; }
+.map-surface:not(.selecting):not(.placing):not(.panning) { cursor: grab; }
+.map-surface:not(.selecting):not(.placing):not(.panning):active { cursor: grabbing; }
 .map-surface.selecting .map-piece { cursor: pointer; }
 .map-surface.selecting .map-piece.group-picked { cursor: move; }
 .group-picked .piece-caption { outline: 2px solid var(--accent); outline-offset: 1px; }
@@ -298,6 +297,8 @@ h1, h2, p { margin: 0; }
 .piece { display: inline-block; position: relative; width: 60px; height: 60px; flex: 0 0 60px; pointer-events: none; }
 .atlas-sprite img { display: block; width: 100%; height: 100%; object-fit: contain; object-position: center bottom; }
 
+.map-overview .map-piece:not(.selected, :focus-within) .piece-image { display: none; }
+
 
 .notebook-toolbar {
   position: absolute; top: var(--toolbar-top); inset-inline: var(--gutter); z-index: 5;
@@ -307,7 +308,7 @@ h1, h2, p { margin: 0; }
 }
 .toolbar-zone, .search-console {
   min-height: 50px; display: flex; align-items: center; gap: 4px; padding: 5px;
-  border-radius: 17px;
+  border-radius: 14px;
   pointer-events: auto;
 }
 .toolbar-left { grid-area: clipboard; justify-self: start; }
@@ -333,7 +334,7 @@ h1, h2, p { margin: 0; }
 .button.primary { color: var(--on-primary); background: var(--primary); border-color: transparent; }
 .button.primary:hover:not(:disabled) { background: var(--primary-hover); border-color: transparent; }
 .bare { background: transparent; border-color: transparent; }
-.toolbar-zone .button { min-height: 38px; border-radius: 11px; }
+.toolbar-zone .button { min-height: 38px; border-radius: 9px; }
 .toolbar-zone .button:not(.primary):not([aria-pressed="true"]) { background: transparent; border-color: transparent; }
 .toolbar-zone .button:not(.primary):hover:not(:disabled) { background: var(--hover); }
 .atlas-controls { display: flex; align-items: center; }
@@ -639,7 +640,7 @@ h1, h2, p { margin: 0; }
   .notebook { --drawer-bottom: 118px; }
   .node-palette { left: 50%; bottom: 62px; transform: translateX(-50%); }
   .map-navigation { right: 50%; transform: translateX(50%); }
-  .map-navigation .compass { display: none; }
+  .map-navigation .zoom-level { display: none; }
   .select-hint, .map-feedback { bottom: 118px; }
   .notebook:has(.select-hint) .map-feedback { bottom: 154px; }
   .notebook:has(.select-hint) { --drawer-bottom: 154px; }
@@ -726,15 +727,13 @@ h1, h2, p { margin: 0; }
 /* Floating surfaces share the same edge and light, with a denser tint for reading. */
 :is(.toolbar-zone, .search-console, .map-navigation, .node-palette, .drawer,
     .search-results, .add-menu, .select-hint, .map-feedback) {
-  background:
-    linear-gradient(155deg, var(--glass-light), transparent 46%, var(--glass-shade)),
-    var(--glass-fill);
-  border: 1px solid var(--glass-edge);
-  box-shadow: inset 0 1px var(--glass-sheen), var(--glass-shadow);
+  background: var(--canvas);
+  border: 1px solid var(--line);
+  box-shadow: var(--shadow);
 }
 
 :is(.drawer, .search-results, .add-menu) {
-  background-color: var(--glass-panel);
+  background-color: var(--panel);
 }
 
 .drawer-heading {
@@ -853,4 +852,99 @@ h1, h2, p { margin: 0; }
 .task-check[aria-pressed="true"],
 .node-styles input:checked + .node-style-preview {
   box-shadow: var(--pressed-shadow);
+}
+
+/* A single command bar leaves the corners clear for the drawers. */
+@media (min-width: 751px) {
+  .notebook-toolbar {
+    margin-inline: auto; max-width: 970px; padding: 6px; gap: 8px;
+    grid-template-columns: auto minmax(0,1fr) auto;
+    border-radius: 19px; background: var(--canvas); border: 1px solid var(--line);
+    box-shadow: var(--shadow); pointer-events: auto;
+  }
+  .notebook-toolbar .toolbar-zone, .notebook-toolbar .search-console {
+    min-height: 38px; padding: 0; border: 0; box-shadow: none; background: transparent;
+  }
+  .notebook-toolbar .search-console {
+    padding-inline: 12px 8px; border-radius: 12px; background: var(--surface);
+  }
+  .notebook-toolbar .search-area:focus-within .search-console { background: var(--canvas); }
+  .search-results { width: min(520px,60vw); left: 50%; transform: translateX(-50%); top: calc(100% + 17px); }
+}
+.wordmark svg { color: var(--accent); width: 21px; height: 21px; }
+.wordmark { font-size: 19px; }
+.notebook-toolbar, .map-navigation, .search-console, .toolbar-zone, .piece-caption, .node-palette {
+  --ink: #392b20; --muted: #715c47; --accent: #804520;
+  --canvas: #fff4d9; --panel: #fff4d9; --surface: #f1e2c4; --hover: #efdab4;
+  --active: #e6d3ad; --active-edge: #a87444; --edge: #cbb28c; --line: #d7bd93;
+  --primary: #365346; --primary-hover: #264337; --on-primary: #fff6df;
+  color: var(--ink);
+}
+[data-color-scheme="dark"] :is(.notebook-toolbar,.map-navigation,.search-console,.toolbar-zone,.piece-caption,.node-palette) {
+  --ink: #fff2ce; --muted: #dbc6a0; --accent: #f7c37b;
+  --canvas: #362a22; --panel: #362a22; --surface: #251e19; --hover: #503c2c;
+  --active: #59442e; --active-edge: #d59752; --edge: #947352; --line: #715236;
+  --primary: #edbe79; --primary-hover: #ffce86; --on-primary: #362a22;
+}
+.notebook-toolbar .search-console { border-radius: 6px; box-shadow: inset 0 1px 3px #44270621; }
+.map-navigation, .node-palette, .notebook-toolbar:has(.search-area) {
+  border-radius: 10px;
+}
+.map-navigation, .node-palette, .piece-caption {
+  box-shadow: inset 0 1px #fff3, 0 2px 0 #60432a, 0 5px 13px #27170555;
+}
+.node-palette:has(.task-palette-button) {
+  background: linear-gradient(170deg,#64402b,#392319);
+  color: #ffedc8; border: 1px solid #cfa370;
+  box-shadow: inset 0 0 0 3px #432b1a, inset 0 0 0 4px #dca46172, 0 3px #2f1e14, 0 7px 19px #160e0970;
+  padding: 7px; gap: 1px;
+}
+.node-palette button img {
+  width: 47px; height: 35px; object-fit: contain; pointer-events: none;
+  filter: drop-shadow(0 3px 2px #1c0c0585);
+}
+.node-palette:has(.task-palette-button) button:is(:hover,[aria-pressed="true"]) {
+  background: #ffda8b22; color: #fff4cf; border-color: #f0c78263;
+}
+.node-palette:has(.task-palette-button) button { border-radius: 5px; }
+.notebook:has(.node-palette img) { --drawer-bottom: 110px; }
+@media (max-width:900px) {
+  .notebook:has(.node-palette img) { --drawer-bottom: 152px; }
+  .node-palette button img { height: 27px; width: 38px; }
+}
+.notebook-toolbar .button.primary { background-image: none; box-shadow: none; border-radius: 12px; }
+.node-palette:not(:has(.node-styles)) button { padding: 6px 12px; font-size: 11px; gap: 5px; }
+.map-navigation .select-mode { border-right: 1px solid var(--line); }
+.piece-preview { display: none; }
+.map-piece:is(.selected, :focus-within) .piece-caption { max-width: 286px; border-radius: 3px 7px 4px 5px; }
+.map-piece:is(.selected, :focus-within) .piece-name { font-size: 13px; font-weight: 600; }
+/* Keep the accessible button, but let WebGL paint the same beacon name
+   before and after selection. Only renaming needs a visible input. */
+.map-surface[data-gpu] .map-piece.beacon-piece:not(.beacon-editing) .piece-caption {
+  opacity: 0;
+  pointer-events: none;
+}
+.map-piece:is(.selected, :focus-within) .piece-primary { padding: 8px 10px; gap: 8px; }
+.map-piece:is(.selected, :focus-within) .piece-caption-text { max-width: 190px; }
+.map-piece:is(.selected, :focus-within) .piece-preview {
+  display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical;
+  margin-top: 5px; white-space: normal; overflow-wrap: anywhere; overflow: hidden;
+  font-size: 12px; font-weight: 450; line-height: 1.4; color: var(--muted);
+}
+.map-piece:is(.selected, :focus-within) .piece-image { width: 76px; height: 56px; flex-basis: 76px; border-radius: 7px; }
+.map-piece:is(.selected, :focus-within) .caption-image .piece-caption-text { max-width: 88px; }
+@media (max-width: 480px) {
+  .node-palette:not(:has(.node-styles)) button { padding-inline: 4px; font-size: 10px; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .node-palette button img { transition: transform 160ms ease-out; }
+  .node-palette button:is(:hover,:focus-visible,[aria-pressed="true"]) img {
+    transform: translateY(-4px) rotate(-6deg) scale(1.13);
+  }
+  .notebook-toolbar button, .map-navigation button, .node-palette button {
+    transition: background-color 100ms, transform 100ms;
+  }
+  .notebook-toolbar button:active, .map-navigation button:active, .node-palette button:active {
+    transform: scale(.96);
+  }
 }

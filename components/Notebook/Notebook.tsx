@@ -145,17 +145,24 @@ export function Notebook() {
   const [beaconEditor, setBeaconEditor] = useState<{ id: string; text: string }>()
   const [addMenu, setAddMenu] = useState<{ point: Point; screen: Point }>()
   const [clipOrigin, setClipOrigin] = useState<Point>()
-  const [zoomFocus, setZoomFocus] = useState<Point>()
-  const updateZoomFocus = useCallback((point?: Point) => {
-    setZoomFocus((current) => current && point && Math.hypot(current.x - point.x, current.y - point.y) < .01
-      ? current
-      : point)
-  }, [])
-  useEffect(() => { setZoomFocus(undefined) }, [atlas.id])
   const viewCenter = useRef<Point>({ x: 0, y: 0 })
   const beaconWrite = useRef(false)
   const [clipboardOpen, saveClipboardOpen] = useLocalToggle("brrrt-widget-clipboard")
   const [notesOpen, saveNotesOpen] = useLocalToggle("brrrt-widget-notes")
+  // Closed drawers need the last focus when they open, but no live sorting.
+  const zoomFocus = useRef<Point>()
+  const [, refreshOrder] = useState(0)
+  const sorting = useRef(false)
+  useLayoutEffect(() => {
+    sorting.current = clipboardOpen || notesOpen || tasksDrawerOpen
+  }, [clipboardOpen, notesOpen, tasksDrawerOpen])
+  const updateZoomFocus = useCallback((point?: Point) => {
+    const previous = zoomFocus.current
+    if (previous === point || (previous && point && Math.hypot(previous.x - point.x, previous.y - point.y) < .01)) return
+    zoomFocus.current = point
+    if (sorting.current) refreshOrder(version => version + 1)
+  }, [])
+  useEffect(() => { updateZoomFocus() }, [atlas.id, updateZoomFocus])
   const compact = useSyncExternalStore(subscribeToCompactDrawers, compactDrawers)
   const [lastDrawer, setLastDrawer] = useState<"clipboard" | "notes" | "tasks">()
   const clipboardToggle = useRef<HTMLButtonElement>(null)
@@ -430,7 +437,7 @@ export function Notebook() {
   const inbox = activeItems.filter((item) => item.type === "clips")
   const feedItems = feed === "discarded" ? allItems.filter((item) => item.value.discarded) : inbox
   function byZoomDistance<T>(items: T[], keyFor: (item: T) => string) {
-    const focus = zoomFocus
+    const focus = zoomFocus.current
     if (!focus) return items
     return items.map((item) => {
       const point = positions.get(keyFor(item))
@@ -793,7 +800,10 @@ export function Notebook() {
         }
       }
     }
-    if (event.key === "Escape" && selectedPiece && beaconMembers.has(selectedPiece)) { setSelectedPiece(undefined); return }
+    if (event.key === "Escape" && selectedPiece && !event.nativeEvent.isComposing) {
+      setSelectedPiece(undefined)
+      return
+    }
     if (event.key === "/" && event.target instanceof Element && !event.target.closest("input, textarea, select, [contenteditable=true]")) {
       event.preventDefault()
       searchInput.current?.focus()
@@ -812,7 +822,7 @@ export function Notebook() {
           <Search size={20} aria-hidden="true" />
           <input ref={searchInput} className="global-search" role="combobox" aria-label="Search atlas" aria-expanded={searchOpen && terms.length > 0}
             aria-controls="search-results" aria-haspopup="grid" aria-autocomplete="list" aria-activedescendant={searchOpen && results[searchIndex] ? `search-result-${searchIndex}` : undefined}
-            placeholder="Search atlas..." value={query} onFocus={() => setSearchOpen(true)} onClick={() => setSearchOpen(true)} onKeyDown={handleSearchKey}
+            placeholder="Search notes, clips and to-dos" value={query} onFocus={() => setSearchOpen(true)} onClick={() => setSearchOpen(true)} onKeyDown={handleSearchKey}
             onChange={(event) => { setQuery(event.target.value); setSearchOpen(true); setCursor(-1) }} />
           {query ? <button className="icon-btn" type="button" aria-label="Clear search" onClick={() => { setQuery(""); setCursor(-1); searchInput.current?.focus() }}><X size={16} /></button> : <kbd>/</kbd>}
         </div>

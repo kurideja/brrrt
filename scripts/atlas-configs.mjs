@@ -29,6 +29,8 @@ export async function readAtlasConfigs() {
     if (!isText(config?.title)) invalid('title');
     const terrain = config.terrain ?? 'terrain.webp';
     if (!isTerrainPath(terrain)) invalid('terrain');
+    if (config.surfaceDetail !== undefined && !isTerrainPath(config.surfaceDetail)) invalid('surfaceDetail');
+    if (config.rockDetail !== undefined && !isTerrainPath(config.rockDetail)) invalid('rockDetail');
     if (config.diorama !== undefined && typeof config.diorama !== 'boolean') invalid('diorama');
     const dioramaBackdrop = config.dioramaBackdrop;
     if (dioramaBackdrop !== undefined && (!config.diorama || !isTerrainPath(dioramaBackdrop))) invalid('dioramaBackdrop');
@@ -75,7 +77,7 @@ export async function readAtlasConfigs() {
         config.tasks.columns < 1 || config.tasks.columns > 12)) invalid('tasks');
 
     await Promise.all([
-      ...[terrain, terrainOverview, postcardFrame, overlay?.file, dioramaBackdrop].filter(Boolean).map((file) => access(`${folder}/${file}`)),
+      ...[terrain, terrainOverview, config.surfaceDetail, config.rockDetail, postcardFrame, overlay?.file, dioramaBackdrop].filter(Boolean).map((file) => access(`${folder}/${file}`)),
       ...artFiles.map((file) => access(`${folder}/${file}`)),
       ...files.map((file) => access(`${root}/${config.spriteAtlas ?? id}/${file}`)),
     ]);

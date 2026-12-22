@@ -18,6 +18,8 @@ type AtlasConfig = {
   id: string
   title: string
   terrain?: string
+  surfaceDetail?: string
+  rockDetail?: string
   diorama?: boolean
   dioramaBackdrop?: string
   dioramaArt?: DioramaArt
@@ -37,6 +39,8 @@ export type Atlas = {
   id: string
   title: string
   terrain: string
+  surfaceDetail?: string
+  rockDetail?: string
   diorama?: boolean
   dioramaBackdrop?: string
   dioramaArt?: DioramaArt
@@ -73,6 +77,8 @@ function loadAtlas(config: AtlasConfig): Atlas {
       ]),
     ),
     terrain: `${directory}/${config.terrain ?? "terrain.webp"}`,
+    surfaceDetail: config.surfaceDetail && `${directory}/${config.surfaceDetail}`,
+    rockDetail: config.rockDetail && `${directory}/${config.rockDetail}`,
     terrainOverview: config.terrainOverview && `${directory}/${config.terrainOverview}`,
     panoramaOverlay: config.panoramaOverlay && {
       ...config.panoramaOverlay,

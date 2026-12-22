@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react"
+import { useEffect, useRef, useState } from "react"
 import { Clipboard, ExternalLink, FileText, Image, ListTodo, RadioTower, Waves } from "lucide-react"
 import { readMedia, type Clip, type Note } from "@/db/notebook"
 import { thumbnail, webLink } from "./media"
@@ -39,9 +39,30 @@ export function ItemIcon({ item, size = 17 }: { item: Item; size?: number }) {
   return <Icon size={size} aria-hidden="true" />
 }
 
+// Wait for a visible preview before reading the original blob from IndexedDB.
+const previews = new WeakMap<Element, () => void>()
+const previewObserver = new IntersectionObserver(entries => {
+  for (const entry of entries) {
+    if (entry.isIntersecting) previews.get(entry.target)?.()
+  }
+})
+
 export function MediaView({ clip, preview }: { clip: Clip; preview?: boolean }) {
+  const placeholder = useRef<HTMLSpanElement>(null)
+  const [visible, setVisible] = useState(!preview)
+  useEffect(() => {
+    const node = placeholder.current
+    if (visible || !node) return
+    previews.set(node, () => setVisible(true))
+    previewObserver.observe(node)
+    return () => {
+      previewObserver.unobserve(node)
+      previews.delete(node)
+    }
+  }, [visible])
   const [url, setUrl] = useState("")
   useEffect(() => {
+    if (!visible) return
     let active = true
     let objectUrl = ""
     void (async () => {
@@ -53,7 +74,8 @@ export function MediaView({ clip, preview }: { clip: Clip; preview?: boolean }) 
       setUrl(objectUrl)
     })().catch(() => {})
     return () => { active = false; if (objectUrl) URL.revokeObjectURL(objectUrl) }
-  }, [clip.id, preview])
+  }, [clip.id, preview, visible])
+  if (!visible) return <span ref={placeholder}><Image size={16} aria-hidden="true" /></span>
   if (!url) return preview ? <Image size={16} aria-hidden="true" /> : <p className="muted">Loading media…</p>
   return clip.kind === "audio"
     ? <audio controls preload="metadata" src={url} />

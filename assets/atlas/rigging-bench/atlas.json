@@ -2,6 +2,8 @@
   "title": "Rigging Bench",
   "diorama": true,
   "terrain": "board.webp",
+  "surfaceDetail": "meadow.webp",
+  "rockDetail": "stone.webp",
   "dioramaBackdrop": "workbench.webp",
   "dioramaArt": {
     "light": { "boardMotion": "board-motion.webp" },

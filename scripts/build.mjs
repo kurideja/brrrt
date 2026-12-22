@@ -12,7 +12,8 @@ const isExtension = target === 'extension';
 const output = isExtension ? 'build/chrome-mv3-prod' : 'build/web';
 const bundleDirectory = isExtension ? `${output}/tabs` : output;
 const htmlEntry = isExtension ? `${bundleDirectory}/custom.html` : `${output}/index.html`;
-const atlases = await readAtlasConfigs();
+const atlases = (await readAtlasConfigs()).filter(atlas => atlas.id === 'rigging-bench');
+if (!atlases.length) throw new Error('Missing Rigging Bench atlas');
 
 await rm(output, { recursive: true, force: true });
 await build({
@@ -30,9 +31,9 @@ await build({
 await mkdir(`${output}/assets`, { recursive: true });
 await Promise.all([
   copyFile('tabs/custom.html', htmlEntry),
-  cp('assets/atlas', `${output}/assets/atlas`, {
+  cp('assets/atlas/rigging-bench', `${output}/assets/atlas/rigging-bench`, {
     recursive: true,
-    filter: (source) => !basename(source).startsWith('.'),
+    filter: (source) => !basename(source).startsWith('.') && !source.endsWith('-motion.webp'),
   }),
   copyFile('assets/icon.png', `${output}/assets/icon.png`),
 ]);
